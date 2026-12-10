@@ -8,7 +8,7 @@ import { createApiRouter } from './server/routes.ts';
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   // Boot & seed database
   getDb();
