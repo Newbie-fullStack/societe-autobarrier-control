@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Lock, LogIn } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Lock, LogIn, ScanBarcode } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useToast } from '../../context/ToastContext.tsx';
 import { BrandLogo } from '../../components/ui/BrandLogo.tsx';
@@ -96,6 +96,19 @@ export function LoginPage() {
             <span>{loading ? 'Connexion…' : 'Se connecter'}</span>
           </button>
         </form>
+
+        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Contrôleur ou inspecteur terrain ?
+          </span>
+          <Link
+            to="/scan"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2A44] dark:text-orange-400 hover:underline whitespace-nowrap"
+          >
+            <ScanBarcode className="w-3.5 h-3.5" />
+            <span>Poste privé Scan (/scan)</span>
+          </Link>
+        </div>
       </div>
 
       {/* Quick Role Switcher for Testing All 5 RBAC Roles */}

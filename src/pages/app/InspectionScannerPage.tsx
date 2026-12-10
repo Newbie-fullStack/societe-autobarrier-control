@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import {
@@ -10,6 +11,7 @@ import {
   FileText,
   ImageUp,
   Keyboard,
+  Lock,
   Plus,
   RefreshCw,
   Save,
@@ -196,7 +198,13 @@ function exportForIns004Pdf(sheet: InspectionSheet): void {
   doc.save(`FOR-INS-004_${sheet.date}_${sheet.shift}.pdf`);
 }
 
-export function InspectionScannerPage({ embedded = false }: { embedded?: boolean }) {
+export function InspectionScannerPage({
+  embedded = false,
+  privateMode = false,
+}: {
+  embedded?: boolean;
+  privateMode?: boolean;
+}) {
   const { user } = useAuth();
   const { factories: contextFactories, selectedFactoryId, shiftId } = useFactoryFilter();
   const { showToast } = useToast();
@@ -499,10 +507,14 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
         return updated;
       });
 
-      if (parsed.detectedField === 'product' && activeSheet && !activeSheet.productReference) {
+      if (parsed.detectedField === 'product' && activeSheet) {
         const designation =
-          parsed.designationHint || lookupProductDesignation(parsed.cleanValue, customCatalog) || parsed.cleanValue;
-        void persistSheetUpdate({ ...activeSheet, productReference: designation }, false);
+          parsed.designationHint ||
+          lookupProductDesignation(parsed.cleanValue, customCatalog) ||
+          parsed.cleanValue;
+        if (activeSheet.productReference !== designation) {
+          void persistSheetUpdate({ ...activeSheet, productReference: designation }, false);
+        }
       }
     },
     [activeSheet, customCatalog, persistSheetUpdate, scanTarget],
@@ -693,8 +705,8 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
       productRef: draft.productRef.trim(),
       productDesignation:
         draft.productDesignation.trim() ||
-        activeSheet.productReference ||
-        draft.productRef.trim(),
+        draft.productRef.trim() ||
+        activeSheet.productReference,
       supplierRef: draft.supplierRef || undefined,
       confirmationNumber: draft.confirmationNumber || undefined,
       manufacturingOrder: draft.manufacturingOrder || undefined,
@@ -706,15 +718,29 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
       scannedAt: new Date().toISOString(),
     };
 
+    let nextCatalog = customCatalog;
+    if (
+      nextRow.productRef &&
+      nextRow.productDesignation &&
+      nextRow.productDesignation.toUpperCase() !== nextRow.productRef.toUpperCase()
+    ) {
+      nextCatalog = {
+        ...customCatalog,
+        [nextRow.productRef.toUpperCase()]: nextRow.productDesignation,
+      };
+      setCustomCatalog(nextCatalog);
+      void idbSetCache(PRODUCT_CATALOG_CACHE_KEY, nextCatalog);
+    }
+
+    const resolvedHeaderRef = nextRow.productDesignation || nextRow.productRef;
     const nextSheet: InspectionSheet = {
       ...activeSheet,
-      productReference:
-        activeSheet.productReference || nextRow.productDesignation || nextRow.productRef,
+      productReference: resolvedHeaderRef || activeSheet.productReference,
       rows: [...activeSheet.rows, nextRow],
     };
 
     await persistSheetUpdate(nextSheet, false);
-    setDraft(createEmptyDraft(activeSheet.date, draft.productRef));
+    setDraft(createEmptyDraft(activeSheet.date, draft.productRef, nextCatalog));
     setDraftOk(0);
     setDraftNok(0);
     setDraftComments('');
@@ -754,7 +780,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
       inspectorMatricule: inspectorMatricule.trim(),
       lotDate: activeSheet.date,
       traceabilityNumber: '',
-      productRef: '',
+      productRef: activeSheet.productReference.split(/\s+/)[0] || '',
       productDesignation: activeSheet.productReference || '',
       qtySorted: 0,
       qtyOk: 0,
@@ -805,18 +831,20 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
             <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
               Scanner Code-barres & Traçabilité (FOR-INS-004)
             </h1>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border rounded-md ${
-                syncState.online
-                  ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                  : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-              }`}
-            >
-              {syncState.online ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-              <span>
-                {syncState.online ? 'En ligne' : 'Hors ligne'} · {syncState.storageEngine}
+            {!privateMode && (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border rounded-md ${
+                  syncState.online
+                    ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                    : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {syncState.online ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+                <span>
+                  {syncState.online ? 'En ligne' : 'Hors ligne'} · {syncState.storageEngine}
+                </span>
               </span>
-            </span>
+            )}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Scan hors-ligne d’étiquettes industrielles GALIA / Odette (caméra, photo ou douchette USB) et stockage sur fiche journalière FOR-INS-004.
@@ -824,6 +852,15 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!privateMode && (
+            <Link
+              to="/scan"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#0F2A44] dark:text-orange-400 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Interface privée</span>
+            </Link>
+          )}
           <select
             value={activeSheet?.id || ''}
             onChange={(e) => setActiveSheetId(e.target.value)}
@@ -964,7 +1001,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                 [
                   { id: 'auto', label: 'Auto GALIA' },
                   { id: 'traceability', label: 'N° Lot (H)' },
-                  { id: 'product', label: 'N° Produit (P)' },
+                  { id: 'product', label: 'ID Client / Produit (P)' },
                   { id: 'qty', label: 'Quantité (Q)' },
                   { id: 'supplier', label: 'Fournisseur (30S)' },
                   { id: 'confirmation', label: 'Confirmation' },
@@ -1037,7 +1074,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                 type="text"
                 value={manualInput}
                 onChange={(e) => setManualInput(e.target.value)}
-                placeholder="Ex: P745L77405R, H52791507208, Q40, 30S2949991…"
+                placeholder="Ex: P<ID client>, H<N° lot>, Q40, 30S<Fournisseur>…"
                 className="flex-1 px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
               />
               <button
@@ -1065,7 +1102,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                 Données étiquette capturées (prêt à enregistrer)
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Scannez successivement N° produit (P), Quantité (Q), N° lot (H) et Réf. fournisseur (30S) puis ajoutez à la fiche.
+                Scannez successivement ID Client / N° produit (P), Quantité (Q), N° lot (H) et Réf. fournisseur (30S) puis ajoutez à la fiche.
               </p>
             </div>
             <button
@@ -1150,7 +1187,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                N° Produit (P)
+                ID Client / N° Produit (P)
               </label>
               <input
                 type="text"
@@ -1158,13 +1195,19 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                 onChange={(e) => {
                   const ref = e.target.value;
                   const hint = lookupProductDesignation(ref, customCatalog);
+                  const prevRefUpper = draft.productRef.trim().toUpperCase();
+                  const prevDesUpper = draft.productDesignation.trim().toUpperCase();
+                  const belongedToPrevRef =
+                    !prevDesUpper ||
+                    (prevRefUpper.length > 0 && prevDesUpper.startsWith(prevRefUpper));
                   setDraft({
                     ...draft,
                     productRef: ref,
-                    productDesignation: hint || draft.productDesignation,
+                    productDesignation:
+                      hint || (belongedToPrevRef ? ref : draft.productDesignation),
                   });
                 }}
-                placeholder="Ex: 745L77405R"
+                placeholder="Scanner ou saisir ID client variable"
                 className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
               />
             </div>
@@ -1177,7 +1220,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                 type="text"
                 value={draft.productDesignation}
                 onChange={(e) => setDraft({ ...draft, productDesignation: e.target.value })}
-                placeholder="Ex: 745L77405R CAL PLC HBT AV G BJI EPS35-I"
+                placeholder="Désignation (auto selon scan P ou saisie libre)"
                 className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
               />
             </div>
@@ -1427,7 +1470,7 @@ export function InspectionScannerPage({ embedded = false }: { embedded?: boolean
                       false,
                     )
                   }
-                  placeholder="Ex: 745L77405R CAL PLC HBT AV G BJI EPS35-I"
+                  placeholder="Scanner N° Produit (P) ou saisir ID client…"
                   className="w-full font-mono text-xs bg-transparent focus:outline-none"
                 />
               </div>

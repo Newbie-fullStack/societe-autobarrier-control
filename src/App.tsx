@@ -47,6 +47,7 @@ import {
 } from './pages/app/BillingReportsAuditSettingsPages.tsx';
 import { EmployeePortalPage } from './pages/app/EmployeePortalPage.tsx';
 import { InspectionScannerPage } from './pages/app/InspectionScannerPage.tsx';
+import { PrivateScannerPortalPage } from './pages/app/PrivateScannerPortalPage.tsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -183,6 +184,9 @@ export default function App() {
                     </EmployeeRouteGuard>
                   }
                 />
+
+                {/* Private Isolated Scan & Traceability Workstation */}
+                <Route path="/scan" element={<PrivateScannerPortalPage />} />
 
                 {/* Back-Office Operations & HR Routes */}
                 <Route

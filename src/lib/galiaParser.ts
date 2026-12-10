@@ -103,8 +103,12 @@ export function parseGaliaBarcode(
       return makeResult('qty', 'Quantité (Q)', numMatch ? numMatch[0] : stripped);
     }
     if (targetMode === 'product') {
-      const val = upper.startsWith('P') && upper.length > 5 ? upper.slice(1) : upper;
-      return makeResult('product', 'N° Produit (P)', val);
+      const val = upper.startsWith('1P') && upper.length > 5
+        ? upper.slice(2)
+        : upper.startsWith('P') && upper.length > 5
+          ? upper.slice(1)
+          : upper;
+      return makeResult('product', 'ID Client / Produit (P)', val);
     }
     if (targetMode === 'supplier') {
       const val = upper.startsWith('30S')
@@ -134,8 +138,11 @@ export function parseGaliaBarcode(
   if (upper.startsWith('30S') && upper.length > 3) {
     return makeResult('supplier', 'Réf. Fournisseur (30S)', upper.slice(3));
   }
-  if (/^P[A-Z0-9-]{5,}$/.test(upper)) {
-    return makeResult('product', 'N° Produit (P)', upper.slice(1));
+  if (/^1P[A-Z0-9._/-]{4,}$/.test(upper)) {
+    return makeResult('product', 'ID Client / Produit (1P)', upper.slice(2));
+  }
+  if (/^P[A-Z0-9._/-]{4,}$/.test(upper)) {
+    return makeResult('product', 'ID Client / Produit (P)', upper.slice(1));
   }
   if (/^Q\d+(\s*PCE)?$/.test(upper)) {
     const qty = upper.replace(/^Q/, '').replace(/\s*PCE$/, '').trim();
@@ -155,15 +162,15 @@ export function parseGaliaBarcode(
     return makeResult('supplier', 'Fournisseur (V)', upper.slice(1));
   }
 
-  // Unprefixed automotive label barcodes (as printed on the physical Renault/GALIA box labels)
+  // Unprefixed automotive label barcodes (as printed on GALIA box labels)
   const dateGuess = normalizeDateCandidate(raw);
   if (dateGuess) {
     return makeResult('lotDate', 'Date lot', dateGuess);
   }
 
-  // Alphanumeric part number e.g. 745L77405R (digits + letters + digits)
-  if (/^[0-9A-Z]{6,16}$/.test(upper) && /[A-Z]/.test(upper) && /\d/.test(upper)) {
-    return makeResult('product', 'N° Produit (P)', upper);
+  // Alphanumeric client part ID (e.g. 745L77405R, 8201-654-321, A2059001234, etc.)
+  if (/^[0-9A-Z][0-9A-Z._/-]{4,24}$/.test(upper) && /[A-Z]/.test(upper) && /\d/.test(upper)) {
+    return makeResult('product', 'ID Client / Produit (P)', upper);
   }
 
   // Small integer (1..9999) => package quantity (e.g. 40 PCE)
@@ -203,11 +210,18 @@ export function applyParsedBarcodeToDraft(
   };
 
   switch (parsed.detectedField) {
-    case 'product':
-      next.productRef = parsed.cleanValue;
+    case 'product': {
+      const cleanId = parsed.cleanValue.trim();
+      const matchingFallback =
+        fallbackDesignation &&
+        fallbackDesignation.trim().toUpperCase().startsWith(cleanId.toUpperCase())
+          ? fallbackDesignation.trim()
+          : '';
+      next.productRef = cleanId;
       next.productDesignation =
-        parsed.designationHint || fallbackDesignation || next.productDesignation || parsed.cleanValue;
+        parsed.designationHint || matchingFallback || cleanId;
       break;
+    }
     case 'qty': {
       const q = Math.max(0, Number(parsed.cleanValue) || 0);
       next.qtyTotal = q;
@@ -233,10 +247,14 @@ export function applyParsedBarcodeToDraft(
   return next;
 }
 
-export function createEmptyDraft(defaultDate: string, defaultProductRef = ''): GaliaDraftBuffer {
+export function createEmptyDraft(
+  defaultDate: string,
+  defaultProductRef = '',
+  customCatalog?: Record<string, string>,
+): GaliaDraftBuffer {
   return {
     productRef: defaultProductRef,
-    productDesignation: lookupProductDesignation(defaultProductRef) || '',
+    productDesignation: lookupProductDesignation(defaultProductRef, customCatalog) || defaultProductRef,
     traceabilityNumber: '',
     qtyTotal: 0,
     supplierRef: '',
