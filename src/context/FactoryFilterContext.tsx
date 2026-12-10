@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api.ts';
+import { prefetchOfflineAttendanceData } from '../lib/attendanceSync.ts';
+import { idbGetCache, idbSetCache } from '../lib/offlineDb.ts';
 import type { Factory, Shift } from '../shared/types.ts';
 import { useAuth } from './AuthContext.tsx';
 
@@ -41,6 +43,7 @@ interface FactoryFilterContextValue {
 }
 
 const FactoryFilterContext = createContext<FactoryFilterContextValue | null>(null);
+const META_CACHE_KEY = 'meta_factories_shifts';
 
 export function FactoryFilterProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -64,23 +67,39 @@ export function FactoryFilterProvider({ children }: { children: React.ReactNode 
     try {
       const res = await apiFetch<{ factories: Factory[]; shifts: Shift[] }>('/meta');
       const list = res.factories || [];
+      const shiftsList = res.shifts || [];
       setFactories(list);
-      setShifts(res.shifts || []);
+      setShifts(shiftsList);
+      void idbSetCache(META_CACHE_KEY, { factories: list, shifts: shiftsList });
+      void idbSetCache('meta_factories_only', list);
+      void prefetchOfflineAttendanceData(list);
       setSelectedFactoryIdState((prev) => {
         if (list.length === 1) return list[0].id;
         if (prev !== 'all' && !list.some((f) => f.id === prev)) return 'all';
         return prev;
       });
     } catch {
-      setFactories([]);
-      setShifts([]);
+      const cached = await idbGetCache<{ factories: Factory[]; shifts: Shift[] }>(META_CACHE_KEY);
+      if (cached) {
+        const list = cached.factories || [];
+        setFactories(list);
+        setShifts(cached.shifts || []);
+        setSelectedFactoryIdState((prev) => {
+          if (list.length === 1) return list[0].id;
+          if (prev !== 'all' && !list.some((f) => f.id === prev)) return 'all';
+          return prev;
+        });
+      } else {
+        setFactories([]);
+        setShifts([]);
+      }
     } finally {
       setLoading(false);
     }
   }, [user]);
 
   useEffect(() => {
-    refreshFactories();
+    void refreshFactories();
   }, [refreshFactories]);
 
   const setSelectedFactoryId = useCallback(
@@ -94,18 +113,21 @@ export function FactoryFilterProvider({ children }: { children: React.ReactNode 
     [factories],
   );
 
-  const applyPeriodPreset = useCallback((preset: PeriodPreset) => {
-    setPeriodPreset(preset);
-    if (preset !== 'custom') {
-      const range = computePresetDates(preset);
-      setDateFrom(range.dateFrom);
-      setDateTo(range.dateTo);
-    } else if (!dateFrom && !dateTo) {
-      const fallback = computePresetDates('30d');
-      setDateFrom(fallback.dateFrom);
-      setDateTo(fallback.dateTo);
-    }
-  }, [dateFrom, dateTo]);
+  const applyPeriodPreset = useCallback(
+    (preset: PeriodPreset) => {
+      setPeriodPreset(preset);
+      if (preset !== 'custom') {
+        const range = computePresetDates(preset);
+        setDateFrom(range.dateFrom);
+        setDateTo(range.dateTo);
+      } else if (!dateFrom && !dateTo) {
+        const fallback = computePresetDates('30d');
+        setDateFrom(fallback.dateFrom);
+        setDateTo(fallback.dateTo);
+      }
+    },
+    [dateFrom, dateTo],
+  );
 
   const setCustomDates = useCallback((nextFrom: string, nextTo: string) => {
     setPeriodPreset('custom');

@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Plus, RefreshCw, Save, Upload, WifiOff, X } from 'lucide-react';
+import {
+  Check,
+  Database,
+  HardDriveDownload,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  Upload,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { apiFetch } from '../../lib/api.ts';
+import { idbGetCache, idbSetCache } from '../../lib/offlineDb.ts';
 import {
+  deleteAttendanceDraft,
   enqueueAttendanceBatch,
-  getPendingBatchFor,
+  getAttendanceDraft,
+  getPendingBatchForAsync,
   markSyncedNow,
+  prefetchOfflineAttendanceData,
+  removePendingAttendanceBatch,
+  saveAttendanceDraft,
   syncPendingAttendances,
   useNetworkSync,
 } from '../../lib/attendanceSync.ts';
@@ -40,13 +57,23 @@ interface EnrichedAssignment extends Assignment {
 }
 
 export function AttendancesPage() {
-  const { selectedFactoryId, setSelectedFactoryId, shiftId, selectedShift, dateFrom, dateTo } =
-    useFactoryFilter();
+  const {
+    factories: contextFactories,
+    selectedFactoryId,
+    setSelectedFactoryId,
+    shiftId,
+    selectedShift,
+    dateFrom,
+    dateTo,
+  } = useFactoryFilter();
   const { showToast } = useToast();
   const syncState = useNetworkSync();
   const [factories, setFactories] = useState<Factory[]>([]);
   const [selectedFactory, setSelectedFactory] = useState('');
   const [date, setDate] = useState('2026-12-09');
+  const [loadedFromCache, setLoadedFromCache] = useState(false);
+  const [hasLocalDraft, setHasLocalDraft] = useState(false);
+  const [prefetching, setPrefetching] = useState(false);
   const [rows, setRows] = useState<
     Array<{
       employeeId: string;
@@ -63,38 +90,61 @@ export function AttendancesPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    apiFetch<{ factories: Factory[] }>('/meta').then((res) => {
-      setFactories(res.factories);
+    if (contextFactories.length > 0) {
+      setFactories(contextFactories);
       if (selectedFactoryId !== 'all') {
         setSelectedFactory(selectedFactoryId);
-      } else if (res.factories[0]) {
-        setSelectedFactory(res.factories[0].id);
+      } else if (!selectedFactory && contextFactories[0]) {
+        setSelectedFactory(contextFactories[0].id);
       }
-    });
-  }, []);
+    }
+  }, [contextFactories, selectedFactoryId]);
 
   useEffect(() => {
-    if (selectedFactoryId !== 'all') {
-      setSelectedFactory(selectedFactoryId);
-    } else if (!selectedFactory && factories[0]) {
-      setSelectedFactory(factories[0].id);
-    }
-  }, [selectedFactoryId, factories]);
+    apiFetch<{ factories: Factory[] }>('/meta')
+      .then((res) => {
+        setFactories(res.factories);
+        void idbSetCache('meta_factories_only', res.factories);
+        void prefetchOfflineAttendanceData(res.factories, date);
+        if (selectedFactoryId !== 'all') {
+          setSelectedFactory(selectedFactoryId);
+        } else if (res.factories[0]) {
+          setSelectedFactory(res.factories[0].id);
+        }
+      })
+      .catch(async () => {
+        const cached = await idbGetCache<Factory[]>('meta_factories_only');
+        if (cached && cached.length > 0) {
+          setFactories(cached);
+          if (selectedFactoryId !== 'all') {
+            setSelectedFactory(selectedFactoryId);
+          } else if (cached[0]) {
+            setSelectedFactory(cached[0].id);
+          }
+        }
+      });
+  }, []);
 
-  const loadDay = async () => {
-    if (!selectedFactory) return;
-    const pendingBatch = getPendingBatchFor(selectedFactory, date);
-    try {
-      const [asgRes, attRes] = await Promise.all([
-        apiFetch<{ data: EnrichedAssignment[] }>(`/assignments?factoryId=${selectedFactory}&status=active`),
-        apiFetch<{ data: EnrichedAttendance[] }>(`/attendances?factoryId=${selectedFactory}&date=${date}`),
-      ]);
+  const buildRowsFromSources = (
+    assignments: EnrichedAssignment[],
+    attendances: EnrichedAttendance[],
+    overrideRecords?: Array<{
+      employeeId: string;
+      matricule: string;
+      name: string;
+      shiftId: string;
+      shiftName?: string;
+      status: AttendanceStatus;
+      normalHours: number;
+      overtimeHours: number;
+    }>,
+  ) => {
+    const attMap = new Map(attendances.map((a) => [a.employeeId, a]));
+    const overrideMap = new Map((overrideRecords || []).map((r) => [r.employeeId, r]));
 
-      const attMap = new Map(attRes.data.map((a) => [a.employeeId, a]));
-      const pendingMap = new Map((pendingBatch?.records || []).map((r) => [r.employeeId, r]));
-
-      const built = asgRes.data.map((asg) => {
-        const queued = pendingMap.get(asg.employeeId);
+    if (assignments.length > 0) {
+      return assignments.map((asg) => {
+        const queued = overrideMap.get(asg.employeeId);
         const existing = attMap.get(asg.employeeId);
         return {
           employeeId: asg.employeeId,
@@ -107,27 +157,78 @@ export function AttendancesPage() {
           overtimeHours: queued?.overtimeHours ?? existing?.overtimeHours ?? 0,
         };
       });
-      setRows(built);
-    } catch {
-      if (pendingBatch) {
-        setRows(
-          pendingBatch.records.map((r) => ({
-            employeeId: r.employeeId,
-            matricule: r.matricule,
-            name: r.name,
-            shiftId: r.shiftId,
-            shiftName: r.shiftId,
-            status: r.status,
-            normalHours: r.normalHours,
-            overtimeHours: r.overtimeHours,
-          })),
-        );
+    }
+
+    if (overrideRecords && overrideRecords.length > 0) {
+      return overrideRecords.map((r) => ({
+        employeeId: r.employeeId,
+        matricule: r.matricule,
+        name: r.name,
+        shiftId: r.shiftId,
+        shiftName: r.shiftName || r.shiftId,
+        status: r.status,
+        normalHours: r.normalHours,
+        overtimeHours: r.overtimeHours,
+      }));
+    }
+
+    return [];
+  };
+
+  const loadDay = async () => {
+    if (!selectedFactory) return;
+    const [pendingBatch, draft] = await Promise.all([
+      getPendingBatchForAsync(selectedFactory, date),
+      getAttendanceDraft(selectedFactory, date),
+    ]);
+    const asgCacheKey = `assignments:${selectedFactory}`;
+    const attCacheKey = `attendances:${selectedFactory}:${date}`;
+
+    // Merge queued batch + uncommitted draft (draft overrides pending if more recent)
+    const mergedOverrides = new Map<
+      string,
+      {
+        employeeId: string;
+        matricule: string;
+        name: string;
+        shiftId: string;
+        shiftName?: string;
+        status: AttendanceStatus;
+        normalHours: number;
+        overtimeHours: number;
       }
+    >();
+    if (pendingBatch?.records) {
+      for (const r of pendingBatch.records) mergedOverrides.set(r.employeeId, r);
+    }
+    if (draft?.records) {
+      for (const r of draft.records) mergedOverrides.set(r.employeeId, r);
+    }
+    setHasLocalDraft(Boolean(draft && draft.records.length > 0));
+    const overrideList = Array.from(mergedOverrides.values());
+
+    try {
+      const [asgRes, attRes] = await Promise.all([
+        apiFetch<{ data: EnrichedAssignment[] }>(`/assignments?factoryId=${selectedFactory}&status=active`),
+        apiFetch<{ data: EnrichedAttendance[] }>(`/attendances?factoryId=${selectedFactory}&date=${date}`),
+      ]);
+
+      void idbSetCache(asgCacheKey, asgRes.data);
+      void idbSetCache(attCacheKey, attRes.data);
+      setLoadedFromCache(false);
+      setRows(buildRowsFromSources(asgRes.data, attRes.data, overrideList));
+    } catch {
+      const [cachedAsg, cachedAtt] = await Promise.all([
+        idbGetCache<EnrichedAssignment[]>(asgCacheKey),
+        idbGetCache<EnrichedAttendance[]>(attCacheKey),
+      ]);
+      setLoadedFromCache(true);
+      setRows(buildRowsFromSources(cachedAsg || [], cachedAtt || [], overrideList));
     }
   };
 
   useEffect(() => {
-    loadDay();
+    void loadDay();
   }, [selectedFactory, date]);
 
   useEffect(() => {
@@ -141,9 +242,16 @@ export function AttendancesPage() {
     });
     if (dateFrom) params.set('dateFrom', dateFrom);
     if (dateTo) params.set('dateTo', dateTo);
+    const cacheKey = `attendance_history:${params.toString()}`;
     apiFetch<{ data: EnrichedAttendance[] }>(`/attendances?${params.toString()}`)
-      .then((res) => setHistoryRows(res.data))
-      .catch(() => setHistoryRows([]));
+      .then((res) => {
+        setHistoryRows(res.data);
+        void idbSetCache(cacheKey, res.data);
+      })
+      .catch(async () => {
+        const cached = await idbGetCache<EnrichedAttendance[]>(cacheKey);
+        setHistoryRows(cached || []);
+      });
   }, [selectedFactory, shiftId, dateFrom, dateTo]);
 
   useEffect(() => {
@@ -156,12 +264,26 @@ export function AttendancesPage() {
 
   const visibleRows = shiftId === 'all' ? rows : rows.filter((r) => r.shiftId === shiftId);
 
+  const persistDraftLocally = (nextRows: typeof rows) => {
+    if (!selectedFactory || nextRows.length === 0) return;
+    setHasLocalDraft(true);
+    void saveAttendanceDraft({
+      factoryId: selectedFactory,
+      date,
+      records: nextRows.map((r) => ({
+        ...r,
+        factoryId: selectedFactory,
+        date,
+      })),
+    });
+  };
+
   const updateRow = (
     employeeId: string,
     patch: Partial<{ status: AttendanceStatus; normalHours: number; overtimeHours: number }>,
   ) => {
-    setRows((prev) =>
-      prev.map((r) => {
+    setRows((prev) => {
+      const nextRows = prev.map((r) => {
         if (r.employeeId !== employeeId) return r;
         const next = { ...r, ...patch };
         if (patch.status === 'absent' || patch.status === 'justified') {
@@ -171,8 +293,38 @@ export function AttendancesPage() {
           next.normalHours = 8;
         }
         return next;
-      }),
-    );
+      });
+      persistDraftLocally(nextRows);
+      return nextRows;
+    });
+  };
+
+  const handleMarkAllPresent = () => {
+    if (visibleRows.length === 0) return;
+    const visibleIds = new Set(visibleRows.map((r) => r.employeeId));
+    setRows((prev) => {
+      const nextRows = prev.map((r) =>
+        visibleIds.has(r.employeeId)
+          ? { ...r, status: 'present' as AttendanceStatus, normalHours: r.normalHours || 8 }
+          : r,
+      );
+      persistDraftLocally(nextRows);
+      return nextRows;
+    });
+    showToast(`${visibleRows.length} agent(s) marqués Présents (brouillon IndexedDB mis à jour).`, 'info');
+  };
+
+  const handlePrefetchOffline = async () => {
+    setPrefetching(true);
+    const res = await prefetchOfflineAttendanceData(factories, date);
+    setPrefetching(false);
+    if (res.cachedFactories > 0) {
+      showToast(
+        `${res.cachedFactories} site(s) et leurs effectifs préchargés dans IndexedDB pour le mode hors ligne.`,
+      );
+    } else {
+      showToast('Impossible de précharger sans connexion active.', 'error');
+    }
   };
 
   const handleSaveBulk = async () => {
@@ -185,10 +337,34 @@ export function AttendancesPage() {
       date,
     }));
 
+    // Update local IndexedDB attendance cache immediately so reloads reflect latest changes
+    const attCacheKey = `attendances:${selectedFactory}:${date}`;
+    await idbSetCache(
+      attCacheKey,
+      records.map((r) => ({
+        id: `local-${r.employeeId}-${r.date}`,
+        employeeId: r.employeeId,
+        factoryId: r.factoryId,
+        shiftId: r.shiftId,
+        date: r.date,
+        status: r.status,
+        checkIn: r.status === 'absent' || r.status === 'justified' ? null : '06:00',
+        checkOut: r.status === 'absent' || r.status === 'justified' ? null : '14:00',
+        normalHours: r.normalHours,
+        overtimeHours: r.overtimeHours,
+        validatedBy: null,
+        validatedAt: new Date().toISOString(),
+        employeeName: r.name,
+        employeeMatricule: r.matricule,
+      })),
+    );
+
     if (!navigator.onLine || !syncState.online) {
-      enqueueAttendanceBatch({ factoryId: selectedFactory, factoryName, date, records });
+      await enqueueAttendanceBatch({ factoryId: selectedFactory, factoryName, date, records });
+      await deleteAttendanceDraft(selectedFactory, date);
+      setHasLocalDraft(false);
       showToast(
-        `Hors ligne : pointage du ${date} sauvegardé localement (${visibleRows.length} agents). Synchronisation automatique au retour du réseau.`,
+        `Hors ligne (${syncState.storageEngine}) : pointage du ${date} mis en file d’attente (${visibleRows.length} agents). Synchronisation automatique dès reconnexion.`,
         'info',
       );
       setSaving(false);
@@ -200,15 +376,20 @@ export function AttendancesPage() {
         method: 'POST',
         body: JSON.stringify({ records }),
       });
-      markSyncedNow();
+      await removePendingAttendanceBatch(`${selectedFactory}:${date}`);
+      await deleteAttendanceDraft(selectedFactory, date);
+      setHasLocalDraft(false);
+      await markSyncedNow();
       showToast(`Pointage du ${date} enregistré (${visibleRows.length} agents).`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       const isNetworkIssue = !navigator.onLine || err instanceof TypeError || msg.toLowerCase().includes('fetch');
       if (isNetworkIssue) {
-        enqueueAttendanceBatch({ factoryId: selectedFactory, factoryName, date, records });
+        await enqueueAttendanceBatch({ factoryId: selectedFactory, factoryName, date, records });
+        await deleteAttendanceDraft(selectedFactory, date);
+        setHasLocalDraft(false);
         showToast(
-          `Réseau instable : pointage sauvegardé en local (${visibleRows.length} agents) pour synchronisation automatique.`,
+          `Réseau instable : pointage sauvegardé dans ${syncState.storageEngine} (${visibleRows.length} agents) pour synchronisation automatique.`,
           'info',
         );
       } else {
@@ -231,8 +412,8 @@ export function AttendancesPage() {
     const sheet = wb.Sheets[wb.SheetNames[0]];
     const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
     let matched = 0;
-    setRows((prev) =>
-      prev.map((r) => {
+    setRows((prev) => {
+      const nextRows = prev.map((r) => {
         const hit = json.find((j) => String(j.matricule || j.Matricule || '').trim() === r.matricule);
         if (!hit) return r;
         matched += 1;
@@ -242,8 +423,10 @@ export function AttendancesPage() {
           normalHours: Number(hit.normalHours ?? 8),
           overtimeHours: Number(hit.overtimeHours ?? 0),
         };
-      }),
-    );
+      });
+      persistDraftLocally(nextRows);
+      return nextRows;
+    });
     showToast(`${matched} ligne(s) importée(s) depuis ${file.name}. Cliquez sur Valider pour sauvegarder.`, 'info');
   };
 
@@ -255,7 +438,7 @@ export function AttendancesPage() {
             Présences & Pointage
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Saisie quotidienne par usine{selectedShift ? ` · Équipe ${selectedShift.name}` : ''}, heures normales, heures supplémentaires et import Excel.
+            Saisie quotidienne par usine{selectedShift ? ` · Équipe ${selectedShift.name}` : ''}, brouillon auto-sauvegardé dans {syncState.storageEngine} et synchronisation hors-ligne.
           </p>
         </div>
 
@@ -282,6 +465,29 @@ export function AttendancesPage() {
             onChange={(e) => setDate(e.target.value)}
             className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
           />
+          <button
+            type="button"
+            onClick={() => void handlePrefetchOffline()}
+            disabled={prefetching || !syncState.online}
+            title="Télécharger tous les effectifs des sites dans IndexedDB pour travailler sans réseau"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+          >
+            {prefetching ? (
+              <RefreshCw className="w-3.5 h-3.5 text-orange-500 animate-spin" />
+            ) : (
+              <HardDriveDownload className="w-3.5 h-3.5 text-orange-500" />
+            )}
+            <span>{prefetching ? 'Préchargement…' : `Cache hors-ligne (${syncState.cachedFactoriesCount || factories.length})`}</span>
+          </button>
+          <button
+            type="button"
+            disabled={visibleRows.length === 0}
+            onClick={handleMarkAllPresent}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+          >
+            <Check className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Tous présents</span>
+          </button>
           <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold cursor-pointer hover:bg-slate-50 whitespace-nowrap">
             <Upload className="w-3.5 h-3.5" />
             <span>Importer Excel</span>
@@ -294,30 +500,78 @@ export function AttendancesPage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Validation…' : 'Valider le pointage'}</span>
+            <span>
+              {saving
+                ? 'Validation…'
+                : syncState.online
+                  ? 'Valider le pointage'
+                  : 'Enregistrer hors-ligne'}
+            </span>
           </button>
         </div>
       </div>
 
       <AdvancedFiltersPanel periodLabel="Historique pointages" />
 
+      {(loadedFromCache || !syncState.online || hasLocalDraft) && !currentPendingBatch && (
+        <div className="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700 dark:text-slate-300">
+          <div className="flex items-center gap-2">
+            <Database className="w-4 h-4 text-orange-500 shrink-0" />
+            <span>
+              {loadedFromCache || !syncState.online
+                ? `Mode hors ligne actif (${syncState.storageEngine}) : effectif chargé depuis la base locale pour saisir et mettre en file d’attente sans réseau.`
+                : `Brouillon en cours sauvegardé automatiquement dans ${syncState.storageEngine}.`}
+            </span>
+          </div>
+          {hasLocalDraft && (
+            <button
+              type="button"
+              onClick={async () => {
+                await deleteAttendanceDraft(selectedFactory, date);
+                setHasLocalDraft(false);
+                void loadDay();
+                showToast('Brouillon local réinitialisé.', 'info');
+              }}
+              className="text-[11px] font-semibold text-slate-500 hover:text-red-600"
+            >
+              Annuler brouillon
+            </button>
+          )}
+        </div>
+      )}
+
       {currentPendingBatch && (
         <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-200">
           <div className="flex items-center gap-2">
             <WifiOff className="w-4 h-4 shrink-0" />
             <span>
-              <strong>{currentPendingBatch.records.length} pointage(s)</strong> en attente de synchronisation pour le {date}.
+              <strong>{currentPendingBatch.records.length} pointage(s)</strong> stockés dans {syncState.storageEngine} en attente de synchronisation pour le {date}.
+              {currentPendingBatch.lastError ? ` (${currentPendingBatch.lastError})` : ''}
             </span>
           </div>
-          <button
-            type="button"
-            disabled={syncState.syncing}
-            onClick={() => void syncPendingAttendances()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncState.syncing ? 'animate-spin' : ''}`} />
-            <span>Synchroniser maintenant</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await removePendingAttendanceBatch(currentPendingBatch.id);
+                showToast('Lot en attente supprimé de IndexedDB.', 'info');
+                void loadDay();
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 font-semibold"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Supprimer lot</span>
+            </button>
+            <button
+              type="button"
+              disabled={syncState.syncing}
+              onClick={() => void syncPendingAttendances()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncState.syncing ? 'animate-spin' : ''}`} />
+              <span>Synchroniser maintenant</span>
+            </button>
+          </div>
         </div>
       )}
 

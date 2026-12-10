@@ -53,6 +53,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'app.assignments': 'Affectations',
     'app.schedules': 'Planning & Équipes',
     'app.attendances': 'Présences & Pointage',
+    'app.inspections': 'Scan & Traçabilité',
     'app.leaves': 'Congés & Absences',
     'app.evaluations': 'Évaluations',
     'app.incidents': 'Incidents',
@@ -70,6 +71,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emp.myLeaves': 'Mes Congés',
     'emp.myDocuments': 'Mes Documents',
     'emp.myTimesheet': 'Mes Heures',
+    'emp.scanner': 'Scan & Contrôle',
 
     // Roles
     'role.super_admin': 'Super Administrateur',
@@ -139,6 +141,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'app.assignments': 'التعيينات',
     'app.schedules': 'التخطيط والمناوبات',
     'app.attendances': 'الحضور والتنقيط',
+    'app.inspections': 'المسح والتتبع',
     'app.leaves': 'العطل والغياب',
     'app.evaluations': 'التقييمات',
     'app.incidents': 'الحوادث والتبليغات',
@@ -155,6 +158,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emp.myLeaves': 'طلبات العطلة',
     'emp.myDocuments': 'وثائقي',
     'emp.myTimesheet': 'ساعاتي الشهرية',
+    'emp.scanner': 'مسح الباركود',
 
     'role.super_admin': 'المدير العام',
     'role.hr_manager': 'مسؤول الموارد البشرية',
@@ -222,6 +226,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'app.assignments': 'Assignments',
     'app.schedules': 'Shift Planning',
     'app.attendances': 'Attendance',
+    'app.inspections': 'Barcode & QC Sheet',
     'app.leaves': 'Leave Requests',
     'app.evaluations': 'Evaluations',
     'app.incidents': 'Incidents',
@@ -238,6 +243,7 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emp.myLeaves': 'My Leave',
     'emp.myDocuments': 'My Documents',
     'emp.myTimesheet': 'My Hours',
+    'emp.scanner': 'Barcode Scan',
 
     'role.super_admin': 'Super Admin',
     'role.hr_manager': 'HR Manager',

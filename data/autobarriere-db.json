@@ -1,13 +1,18 @@
 {
   "settings": {
-    "companyName": "AutoBarrière SARL",
-    "ice": "001928374000027",
-    "rc": "Tanger N° 84512",
-    "address": "Immeuble Al Amal, Avenue Mohammed VI, Tanger 90000, Maroc",
+    "companyName": "AUTOBARRIER CONTROL",
+    "legalForm": "SARL",
+    "capital": "100 000 DHS",
+    "ice": "",
+    "rc": "Tanger N° 173815",
+    "address": "Av. Al Qods, Imcopa Lt 2, N° 11, 3ème Étage, Aouama, Tanger, Maroc",
     "city": "Tanger",
-    "phone": "+212 539 34 80 00",
-    "whatsapp": "+212 661 45 80 00",
-    "email": "contact@autobarriere.ma",
+    "phone": "+212 660 206 465",
+    "whatsapp": "+212 660 206 465",
+    "email": "contact@autobarrier-ma.com",
+    "website": "https://autobarrier-ma.com",
+    "charikaUrl": "https://charika.ma/societe-autobarrier-control-1446427",
+    "activity": "Services annexes à la production, logistique, ingénierie, contrôle qualité et assurance qualité (tri industriel, murs qualité, retouche).",
     "primaryColor": "#0F2A44",
     "accentColor": "#F97316",
     "defaultLeaveDaysPerYear": 18
@@ -33150,6 +33155,61 @@
   ],
   "activityLogs": [
     {
+      "id": "log-1796919059148-x9x5",
+      "userId": "user-admin-1",
+      "userName": "Hassan Benali",
+      "userRole": "super_admin",
+      "action": "CONNEXION",
+      "entityType": "auth",
+      "entityId": "user-admin-1",
+      "details": "Connexion réussie (super_admin).",
+      "createdAt": "2026-12-10T16:10:59.148Z"
+    },
+    {
+      "id": "log-1796919033613-426z",
+      "userId": "user-admin-1",
+      "userName": "Hassan Benali",
+      "userRole": "super_admin",
+      "action": "CONTROLE_TRACABILITE",
+      "entityType": "inspection_sheet",
+      "entityId": "insp-1796919081162",
+      "details": "Fiche FOR-INS-004 (2026-12-10 · Shift M) — 0 ligne(s), Maghreb Automotive Assemblies SARL.",
+      "createdAt": "2026-12-10T16:10:33.613Z"
+    },
+    {
+      "id": "log-1796918972105-lxdw",
+      "userId": "user-admin-1",
+      "userName": "Hassan Benali",
+      "userRole": "super_admin",
+      "action": "CONNEXION",
+      "entityType": "auth",
+      "entityId": "user-admin-1",
+      "details": "Connexion réussie (super_admin).",
+      "createdAt": "2026-12-10T16:09:32.105Z"
+    },
+    {
+      "id": "log-1796918010300-clnm",
+      "userId": "user-admin-1",
+      "userName": "Hassan Benali",
+      "userRole": "super_admin",
+      "action": "CONTROLE_TRACABILITE",
+      "entityType": "inspection_sheet",
+      "entityId": "insp-for-004-20261209",
+      "details": "Fiche FOR-INS-004 (2026-12-09 · Shift M) — 2 ligne(s), Maghreb Automotive Assemblies — Tri Mur Qualité Renault.",
+      "createdAt": "2026-12-10T15:53:30.300Z"
+    },
+    {
+      "id": "log-1796918010266-7rob",
+      "userId": "user-admin-1",
+      "userName": "Hassan Benali",
+      "userRole": "super_admin",
+      "action": "CONNEXION",
+      "entityType": "auth",
+      "entityId": "user-admin-1",
+      "details": "Connexion réussie (super_admin).",
+      "createdAt": "2026-12-10T15:53:30.266Z"
+    },
+    {
       "id": "log-1796885425000-7gyl",
       "userId": "user-admin-1",
       "userName": "Hassan Benali",
@@ -33236,6 +33296,90 @@
       "entityId": "ev-1",
       "details": "Évaluation mensuelle soumise pour AB-2026-001 (Note moyenne : 4.8/5).",
       "createdAt": "2026-12-03T16:00:00Z"
+    }
+  ],
+  "inspectionSheets": [
+    {
+      "id": "insp-1796919081162",
+      "documentCode": "FOR-INS-004",
+      "date": "2026-12-10",
+      "shift": "M",
+      "factoryId": "fac-tfz",
+      "clientMission": "Maghreb Automotive Assemblies SARL",
+      "productReference": "",
+      "rows": [],
+      "createdByUserId": "user-admin-1",
+      "createdByName": "Hassan Benali",
+      "status": "draft",
+      "syncedAt": "2026-12-10T16:10:33.603Z",
+      "createdAt": "2026-12-10T16:11:21.162Z",
+      "updatedAt": "2026-12-10T16:10:33.603Z"
+    },
+    {
+      "id": "insp-for-004-20261209",
+      "documentCode": "FOR-INS-004",
+      "date": "2026-12-09",
+      "shift": "M",
+      "factoryId": "fac-tfz",
+      "clientMission": "Maghreb Automotive Assemblies — Tri Mur Qualité Renault",
+      "productReference": "745L77405R CAL PLC HBT AV G BJI EPS35-I",
+      "rows": [
+        {
+          "id": "row-seed-1",
+          "lineNumber": 1,
+          "inspectorName": "Nadia Benjelloun",
+          "inspectorMatricule": "AB-2026-004",
+          "lotDate": "2026-12-09",
+          "traceabilityNumber": "52791507208",
+          "productRef": "745L77405R",
+          "productDesignation": "745L77405R CAL PLC HBT AV G BJI EPS35-I",
+          "supplierRef": "2949991",
+          "confirmationNumber": "11248290",
+          "manufacturingOrder": "52791507 208/250",
+          "qtySorted": 40,
+          "qtyOk": 38,
+          "qtyNok": 2,
+          "comments": "2 pièces rayure surface — écartées en bac rouge",
+          "scannedBarcodes": [
+            "P745L77405R",
+            "H52791507208",
+            "Q40",
+            "30S2949991",
+            "11248290"
+          ],
+          "scannedAt": "2026-12-09T07:45:00Z"
+        },
+        {
+          "id": "row-seed-2",
+          "lineNumber": 2,
+          "inspectorName": "Youssef El Amrani",
+          "inspectorMatricule": "AB-2026-001",
+          "lotDate": "2026-12-09",
+          "traceabilityNumber": "52791507209",
+          "productRef": "745L77405R",
+          "productDesignation": "745L77405R CAL PLC HBT AV G BJI EPS35-I",
+          "supplierRef": "2949991",
+          "confirmationNumber": "11248291",
+          "manufacturingOrder": "52791507 209/250",
+          "qtySorted": 40,
+          "qtyOk": 40,
+          "qtyNok": 0,
+          "comments": "Lot conforme — étiquette verte validée",
+          "scannedBarcodes": [
+            "P745L77405R",
+            "H52791507209",
+            "Q40",
+            "30S2949991"
+          ],
+          "scannedAt": "2026-12-09T08:15:00Z"
+        }
+      ],
+      "createdByUserId": "user-sup-1",
+      "createdByName": "Karim El Mansouri",
+      "status": "validated",
+      "syncedAt": "2026-12-10T15:53:30.292Z",
+      "createdAt": "2026-12-09T07:30:00Z",
+      "updatedAt": "2026-12-10T15:53:30.292Z"
     }
   ]
 }

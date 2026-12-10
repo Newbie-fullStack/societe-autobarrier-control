@@ -20,8 +20,10 @@ import {
   Menu,
   Moon,
   RefreshCw,
+  ScanBarcode,
   Settings,
   Sun,
+  Trash2,
   UserCheck,
   Users,
   Wifi,
@@ -36,6 +38,7 @@ import { useI18n } from '../../i18n/I18nContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
 import {
   checkNetworkReachability,
+  removePendingAttendanceBatch,
   syncPendingAttendances,
   useNetworkSync,
 } from '../../lib/attendanceSync.ts';
@@ -66,6 +69,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/app/assignments', labelKey: 'app.assignments', icon: UserCheck, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
   { to: '/app/schedules', labelKey: 'app.schedules', icon: CalendarClock, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
   { to: '/app/attendances', labelKey: 'app.attendances', icon: CheckSquare, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
+  { to: '/app/inspections', labelKey: 'app.inspections', icon: ScanBarcode, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
   { to: '/app/leaves', labelKey: 'app.leaves', icon: CalendarOff, roles: ['super_admin', 'hr_manager', 'supervisor'] },
   { to: '/app/evaluations', labelKey: 'app.evaluations', icon: Award, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
   { to: '/app/incidents', labelKey: 'app.incidents', icon: AlertTriangle, roles: ['super_admin', 'hr_manager', 'supervisor', 'factory_manager'] },
@@ -105,23 +109,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const count = detail?.syncedBatches ?? 1;
       showToast(`Synchronisation automatique effectuée (${count} lot(s) de pointage transmis).`);
     };
+    const onInspSynced = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ syncedSheets?: number }>).detail;
+      const count = detail?.syncedSheets ?? 1;
+      showToast(`Synchronisation effectuée (${count} fiche(s) FOR-INS-004 transmise(s)).`);
+    };
     window.addEventListener('ab:attendance-synced', onSynced);
-    return () => window.removeEventListener('ab:attendance-synced', onSynced);
+    window.addEventListener('ab:inspections-synced', onInspSynced);
+    return () => {
+      window.removeEventListener('ab:attendance-synced', onSynced);
+      window.removeEventListener('ab:inspections-synced', onInspSynced);
+    };
   }, [showToast]);
+
+  const totalPendingItems =
+    syncState.pendingBatches.length + syncState.pendingInspections.length;
 
   const handleManualSync = async () => {
     const ok = await checkNetworkReachability();
     if (!ok) {
-      showToast('Réseau toujours indisponible. Les pointages restent sauvegardés localement.', 'info');
+      showToast(
+        `Réseau toujours indisponible. Données conservées dans ${syncState.storageEngine}.`,
+        'info',
+      );
       return;
     }
     const res = await syncPendingAttendances();
-    if (res.syncedBatches > 0) {
+    if (res.syncedBatches > 0 || res.syncedSheets > 0) {
       setSyncOpen(false);
-    } else if (res.remainingBatches === 0) {
-      showToast('Connexion active · Tous les pointages sont synchronisés.');
+    } else if (res.remainingBatches === 0 && res.remainingSheets === 0) {
+      showToast('Connexion active · Pointages et fiches FOR-INS-004 synchronisés.');
     } else {
-      showToast('Certains pointages restent en attente de synchronisation.', 'error');
+      showToast('Certains éléments restent en attente de synchronisation.', 'error');
     }
   };
 
@@ -316,17 +335,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   !syncState.online
                     ? 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
-                    : syncState.syncing || syncState.pendingBatches.length > 0
+                    : syncState.syncing || totalPendingItems > 0
                       ? 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
                       : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-emerald-700 dark:text-emerald-400'
                 }`}
-                aria-label="Statut réseau et synchronisation des pointages"
+                aria-label="Statut réseau et synchronisation hors ligne"
               >
                 {syncState.syncing ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                 ) : !syncState.online ? (
                   <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                ) : syncState.pendingBatches.length > 0 ? (
+                ) : totalPendingItems > 0 ? (
                   <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                 ) : (
                   <Wifi className="w-3.5 h-3.5 shrink-0" />
@@ -336,12 +355,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? 'Synchro…'
                     : !syncState.online
                       ? 'Hors ligne'
-                      : syncState.pendingBatches.length > 0
+                      : totalPendingItems > 0
                         ? 'En attente'
                         : 'En ligne'}
                 </span>
-                {syncState.pendingRecordsCount > 0 && (
-                  <span className="font-mono tabular-nums">({syncState.pendingRecordsCount})</span>
+                {(syncState.pendingRecordsCount + syncState.pendingInspections.length) > 0 && (
+                  <span className="font-mono tabular-nums">
+                    ({syncState.pendingRecordsCount + syncState.pendingInspections.length})
+                  </span>
                 )}
               </button>
 
@@ -349,7 +370,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="absolute end-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg z-50 p-4 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                     <span className="text-xs font-bold text-[#0F2A44] dark:text-white">
-                      Statut réseau & Pointages
+                      Réseau & Stockage {syncState.storageEngine}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
@@ -365,15 +386,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {syncState.online
-                      ? 'La synchronisation automatique des pointages est active en temps réel.'
-                      : 'Connexion interrompue. Vos validations de pointage sont enregistrées localement et seront transmises automatiquement dès le retour du réseau.'}
+                      ? `Stockage local ${syncState.storageEngine} actif avec synchronisation automatique des pointages et fiches FOR-INS-004.`
+                      : `Connexion interrompue. Pointages et fiches FOR-INS-004 sont persistés dans ${syncState.storageEngine} et seront synchronisés automatiquement au retour du réseau.`}
                   </p>
 
                   <div className="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Stockage local</span>
+                      <span className="font-mono font-bold text-[#0F2A44] dark:text-orange-400">
+                        {syncState.storageEngine} ({syncState.cachedFactoriesCount} usine(s))
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
                       <span className="text-slate-500">Pointages en file</span>
                       <span className="font-mono font-bold tabular-nums">
                         {syncState.pendingRecordsCount} agent(s) · {syncState.pendingBatches.length} lot(s)
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Fiches FOR-INS-004</span>
+                      <span className="font-mono font-bold tabular-nums">
+                        {syncState.pendingInspections.length} en attente
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -391,12 +424,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {syncState.pendingBatches.map((b) => (
                         <div
                           key={b.id}
-                          className="flex items-center justify-between px-2 py-1 rounded bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200"
+                          className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200"
                         >
                           <span className="truncate">{b.factoryName}</span>
-                          <span className="font-mono tabular-nums shrink-0 ms-2">
-                            {b.date} ({b.records.length})
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-mono tabular-nums">
+                              {b.date} ({b.records.length})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void removePendingAttendanceBatch(b.id)}
+                              className="p-0.5 hover:text-red-600"
+                              aria-label={`Supprimer lot ${b.factoryName} ${b.date}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -416,7 +459,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <span>
                       {syncState.syncing
                         ? 'Synchronisation…'
-                        : syncState.pendingBatches.length > 0
+                        : totalPendingItems > 0
                           ? 'Synchroniser maintenant'
                           : 'Vérifier la connexion'}
                     </span>

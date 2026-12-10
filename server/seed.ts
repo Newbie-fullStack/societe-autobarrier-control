@@ -924,6 +924,64 @@ export function createSeedDatabase(): DatabaseSchema {
     },
   ];
 
+  const inspectionSheets = [
+    {
+      id: 'insp-for-004-20261209',
+      documentCode: 'FOR-INS-004' as const,
+      date: isoDateOffset(0),
+      shift: 'M' as const,
+      factoryId: 'fac-tfz',
+      clientMission: 'Maghreb Automotive Assemblies — Tri Mur Qualité Renault',
+      productReference: '745L77405R CAL PLC HBT AV G BJI EPS35-I',
+      rows: [
+        {
+          id: 'row-seed-1',
+          lineNumber: 1,
+          inspectorName: 'Nadia Benjelloun',
+          inspectorMatricule: 'AB-2026-004',
+          lotDate: isoDateOffset(0),
+          traceabilityNumber: '52791507208',
+          productRef: '745L77405R',
+          productDesignation: '745L77405R CAL PLC HBT AV G BJI EPS35-I',
+          supplierRef: '2949991',
+          confirmationNumber: '11248290',
+          manufacturingOrder: '52791507 208/250',
+          qtySorted: 40,
+          qtyOk: 38,
+          qtyNok: 2,
+          comments: '2 pièces rayure surface — écartées en bac rouge',
+          scannedBarcodes: ['P745L77405R', 'H52791507208', 'Q40', '30S2949991', '11248290'],
+          scannedAt: isoDateOffset(0) + 'T07:45:00Z',
+        },
+        {
+          id: 'row-seed-2',
+          lineNumber: 2,
+          inspectorName: 'Youssef El Amrani',
+          inspectorMatricule: 'AB-2026-001',
+          lotDate: isoDateOffset(0),
+          traceabilityNumber: '52791507209',
+          productRef: '745L77405R',
+          productDesignation: '745L77405R CAL PLC HBT AV G BJI EPS35-I',
+          supplierRef: '2949991',
+          confirmationNumber: '11248291',
+          manufacturingOrder: '52791507 209/250',
+          qtySorted: 40,
+          qtyOk: 40,
+          qtyNok: 0,
+          comments: 'Lot conforme — étiquette verte validée',
+          scannedBarcodes: ['P745L77405R', 'H52791507209', 'Q40', '30S2949991'],
+          scannedAt: isoDateOffset(0) + 'T08:15:00Z',
+        },
+      ],
+      createdByUserId: 'user-sup-1',
+      createdByName: 'Karim El Mansouri',
+      status: 'validated' as const,
+      syncedAt: isoDateOffset(0) + 'T08:20:00Z',
+      createdAt: isoDateOffset(0) + 'T07:30:00Z',
+      updatedAt: isoDateOffset(0) + 'T08:20:00Z',
+    },
+  ];
+
   return {
     settings: {
       companyName: 'AUTOBARRIER CONTROL',
@@ -964,5 +1022,6 @@ export function createSeedDatabase(): DatabaseSchema {
     testimonials,
     notifications,
     activityLogs,
+    inspectionSheets,
   };
 }

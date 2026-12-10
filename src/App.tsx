@@ -46,6 +46,7 @@ import {
   SettingsPage,
 } from './pages/app/BillingReportsAuditSettingsPages.tsx';
 import { EmployeePortalPage } from './pages/app/EmployeePortalPage.tsx';
+import { InspectionScannerPage } from './pages/app/InspectionScannerPage.tsx';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -229,6 +230,14 @@ export default function App() {
                   element={
                     <AppRouteGuard>
                       <AttendancesPage />
+                    </AppRouteGuard>
+                  }
+                />
+                <Route
+                  path="/app/inspections"
+                  element={
+                    <AppRouteGuard>
+                      <InspectionScannerPage />
                     </AppRouteGuard>
                   }
                 />

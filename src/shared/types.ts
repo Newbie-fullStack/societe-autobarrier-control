@@ -360,6 +360,45 @@ export interface ActivityLog {
   createdAt: string;
 }
 
+export type InspectionShift = 'M' | 'AM' | 'N';
+
+export interface InspectionRow {
+  id: string;
+  lineNumber: number;
+  inspectorName: string;
+  inspectorMatricule: string;
+  lotDate: string;
+  traceabilityNumber: string;
+  productRef: string;
+  productDesignation: string;
+  supplierRef?: string;
+  confirmationNumber?: string;
+  manufacturingOrder?: string;
+  qtySorted: number;
+  qtyOk: number;
+  qtyNok: number;
+  comments: string;
+  scannedBarcodes?: string[];
+  scannedAt: string;
+}
+
+export interface InspectionSheet {
+  id: string;
+  documentCode: 'FOR-INS-004';
+  date: string;
+  shift: InspectionShift;
+  factoryId: string;
+  clientMission: string;
+  productReference: string;
+  rows: InspectionRow[];
+  createdByUserId: string;
+  createdByName: string;
+  status: 'draft' | 'validated';
+  syncedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DatabaseSchema {
   settings: CompanySettings;
   users: User[];
@@ -382,4 +421,6 @@ export interface DatabaseSchema {
   testimonials: Testimonial[];
   notifications: AppNotification[];
   activityLogs: ActivityLog[];
+  inspectionSheets: InspectionSheet[];
 }
+

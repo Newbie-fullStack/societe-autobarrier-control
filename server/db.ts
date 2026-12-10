@@ -44,15 +44,22 @@ export function ensureDirectories(): void {
   }
 }
 
+function ensureSchemaDefaults(db: DatabaseSchema): DatabaseSchema {
+  if (db.settings?.rc === 'Tanger N° 84512' && db.settings?.ice === '001928374000027') {
+    db.settings = createSeedDatabase().settings;
+  }
+  if (!Array.isArray(db.inspectionSheets)) {
+    db.inspectionSheets = createSeedDatabase().inspectionSheets;
+  }
+  return db;
+}
+
 function loadFromFile(): DatabaseSchema | null {
   if (!fs.existsSync(DB_FILE)) return null;
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as DatabaseSchema;
-    if (parsed.settings?.rc === 'Tanger N° 84512' && parsed.settings?.ice === '001928374000027') {
-      parsed.settings = createSeedDatabase().settings;
-    }
-    return parsed;
+    return ensureSchemaDefaults(parsed);
   } catch {
     return null;
   }
@@ -84,7 +91,7 @@ export async function initDb(): Promise<DatabaseSchema> {
       .eq('id', STATE_ROW_ID)
       .maybeSingle();
     if (!error && data?.data) {
-      dbCache = data.data as DatabaseSchema;
+      dbCache = ensureSchemaDefaults(data.data as DatabaseSchema);
       return dbCache;
     }
     if (error) {

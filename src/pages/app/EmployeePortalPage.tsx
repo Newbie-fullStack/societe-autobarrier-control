@@ -9,16 +9,22 @@ import {
   LogOut,
   Moon,
   Plus,
+  ScanBarcode,
   Sun,
   User,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { useToast } from '../../context/ToastContext.tsx';
 import { useI18n } from '../../i18n/I18nContext.tsx';
 import { apiFetch } from '../../lib/api.ts';
+import { useNetworkSync } from '../../lib/attendanceSync.ts';
+import { idbGetCache, idbSetCache } from '../../lib/offlineDb.ts';
 import { StatusText } from '../../components/ui/StatusText.tsx';
 import { BrandLogo } from '../../components/ui/BrandLogo.tsx';
+import { InspectionScannerPage } from './InspectionScannerPage.tsx';
 import type { Employee, Evaluation, LeaveRequest } from '../../shared/types.ts';
 
 interface EnrichedEmployee extends Employee {
@@ -58,7 +64,8 @@ export function EmployeePortalPage() {
   const { t, lang, setLang } = useI18n();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<'profile' | 'attendances' | 'leaves' | 'documents'>('profile');
+  const syncState = useNetworkSync();
+  const [tab, setTab] = useState<'profile' | 'scanner' | 'attendances' | 'leaves' | 'documents'>('profile');
   const [profile, setProfile] = useState<EnrichedEmployee | null>(null);
   const [assignments, setAssignments] = useState<EmployeeAssignment[]>([]);
   const [attendances, setAttendances] = useState<EmployeeAttendance[]>([]);
@@ -84,18 +91,41 @@ export function EmployeePortalPage() {
         apiFetch<{ data: LeaveRequest[] }>('/leave-requests'),
         apiFetch<{ data: Evaluation[] }>('/evaluations'),
       ]);
-      setProfile(empRes.data[0] || null);
+      const p = empRes.data[0] || null;
+      setProfile(p);
       setAssignments(asgRes.data);
       setAttendances(attRes.data);
       setLeaves(lrRes.data);
       setEvaluations(evRes.data);
+      void idbSetCache('employee_portal_snapshot', {
+        profile: p,
+        assignments: asgRes.data,
+        attendances: attRes.data,
+        leaves: lrRes.data,
+        evaluations: evRes.data,
+      });
+    } catch {
+      const cached = await idbGetCache<{
+        profile: EnrichedEmployee | null;
+        assignments: EmployeeAssignment[];
+        attendances: EmployeeAttendance[];
+        leaves: LeaveRequest[];
+        evaluations: Evaluation[];
+      }>('employee_portal_snapshot');
+      if (cached) {
+        setProfile(cached.profile);
+        setAssignments(cached.assignments || []);
+        setAttendances(cached.attendances || []);
+        setLeaves(cached.leaves || []);
+        setEvaluations(cached.evaluations || []);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, []);
 
   const handleLogout = async () => {
@@ -136,6 +166,19 @@ export function EmployeePortalPage() {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <div
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap ${
+              syncState.online
+                ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+            }`}
+          >
+            {syncState.online ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">
+              {syncState.online ? 'En ligne' : `Hors ligne · ${syncState.storageEngine}`}
+            </span>
+          </div>
+
           <div className="hidden sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
             {(['fr', 'ar', 'en'] as const).map((code) => (
               <button
@@ -214,6 +257,7 @@ export function EmployeePortalPage() {
         <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900 rounded-xl overflow-x-auto">
           {[
             { id: 'profile', label: t('emp.myProfile'), icon: User },
+            { id: 'scanner', label: t('emp.scanner'), icon: ScanBarcode },
             { id: 'attendances', label: t('emp.myAttendances'), icon: CheckSquare },
             { id: 'leaves', label: t('emp.myLeaves'), icon: CalendarOff },
             { id: 'documents', label: t('emp.myDocuments'), icon: FileText },
@@ -238,6 +282,8 @@ export function EmployeePortalPage() {
           <div className="h-64 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
         ) : (
           <>
+            {tab === 'scanner' && <InspectionScannerPage embedded />}
+
             {tab === 'profile' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">

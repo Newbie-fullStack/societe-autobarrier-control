@@ -10,6 +10,7 @@ import type {
   Evaluation,
   Factory,
   Incident,
+  InspectionSheet,
   JobOffer,
   LeaveRequest,
   ProductionLine,
@@ -2239,6 +2240,121 @@ export function createApiRouter(): Router {
     });
     res.json({ data: page });
   });
+
+  // ==========================
+  // FOR-INS-004 TRACEABILITY / BARCODE INSPECTION SHEETS
+  // ==========================
+  router.get('/inspections', requireAuth, (req: AuthenticatedRequest, res) => {
+    const db = getDb();
+    const viewer = req.authUser!;
+    const allowed = getAllowedFactoryIds(viewer);
+    let list = Array.isArray(db.inspectionSheets) ? db.inspectionSheets : [];
+
+    if (viewer.role === 'employee') {
+      list = list.filter(
+        (s) =>
+          s.createdByUserId === viewer.id ||
+          s.rows.some((r) => r.inspectorName === viewer.name),
+      );
+    } else if (allowed !== null) {
+      list = list.filter((s) => !s.factoryId || allowed.includes(s.factoryId));
+    }
+
+    const { factoryId, shift, dateFrom, dateTo } = req.query;
+    if (factoryId && typeof factoryId === 'string' && factoryId !== 'all') {
+      list = list.filter((s) => s.factoryId === factoryId);
+    }
+    if (shift && typeof shift === 'string' && shift !== 'all') {
+      list = list.filter((s) => s.shift === shift);
+    }
+    if (typeof dateFrom === 'string' && dateFrom) {
+      list = list.filter((s) => s.date >= dateFrom);
+    }
+    if (typeof dateTo === 'string' && dateTo) {
+      list = list.filter((s) => s.date <= dateTo);
+    }
+
+    const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    res.json({ data: sorted });
+  });
+
+  const upsertInspectionSheet = (req: AuthenticatedRequest, res: express.Response) => {
+    const db = getDb();
+    if (!Array.isArray(db.inspectionSheets)) {
+      db.inspectionSheets = [];
+    }
+    const viewer = req.authUser!;
+    const body = req.body as Partial<InspectionSheet>;
+    const targetId = req.params.id || body.id || `insp-${Date.now()}`;
+
+    if (body.factoryId && viewer.role !== 'employee' && !canAccessFactory(viewer, body.factoryId)) {
+      res.status(403).json({ error: 'Accès refusé pour cette usine.' });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const rows = Array.isArray(body.rows)
+      ? body.rows.map((r, idx) => ({
+          id: r.id || `row-${Date.now()}-${idx}`,
+          lineNumber: Number(r.lineNumber || idx + 1),
+          inspectorName: String(r.inspectorName || viewer.name),
+          inspectorMatricule: String(r.inspectorMatricule || ''),
+          lotDate: String(r.lotDate || body.date || now.slice(0, 10)),
+          traceabilityNumber: String(r.traceabilityNumber || ''),
+          productRef: String(r.productRef || ''),
+          productDesignation: String(r.productDesignation || ''),
+          supplierRef: r.supplierRef ? String(r.supplierRef) : undefined,
+          confirmationNumber: r.confirmationNumber ? String(r.confirmationNumber) : undefined,
+          manufacturingOrder: r.manufacturingOrder ? String(r.manufacturingOrder) : undefined,
+          qtySorted: Math.max(0, Number(r.qtySorted || 0)),
+          qtyOk: Math.max(0, Number(r.qtyOk || 0)),
+          qtyNok: Math.max(0, Number(r.qtyNok || 0)),
+          comments: String(r.comments || ''),
+          scannedBarcodes: Array.isArray(r.scannedBarcodes) ? r.scannedBarcodes.map(String) : undefined,
+          scannedAt: String(r.scannedAt || now),
+        }))
+      : [];
+
+    const existing = db.inspectionSheets.find((s) => s.id === targetId);
+    const saved: InspectionSheet = {
+      id: targetId,
+      documentCode: 'FOR-INS-004',
+      date: String(body.date || existing?.date || now.slice(0, 10)),
+      shift: body.shift === 'AM' || body.shift === 'N' ? body.shift : 'M',
+      factoryId: String(body.factoryId ?? existing?.factoryId ?? ''),
+      clientMission: String(body.clientMission ?? existing?.clientMission ?? ''),
+      productReference: String(body.productReference ?? existing?.productReference ?? ''),
+      rows,
+      createdByUserId: existing?.createdByUserId || viewer.id,
+      createdByName: existing?.createdByName || viewer.name,
+      status: body.status === 'validated' ? 'validated' : 'draft',
+      syncedAt: now,
+      createdAt: existing?.createdAt || body.createdAt || now,
+      updatedAt: now,
+    };
+
+    if (existing) {
+      Object.assign(existing, saved);
+    } else {
+      db.inspectionSheets.unshift(saved);
+    }
+
+    saveDb();
+    logActivity({
+      userId: viewer.id,
+      userName: viewer.name,
+      userRole: viewer.role,
+      action: 'CONTROLE_TRACABILITE',
+      entityType: 'inspection_sheet',
+      entityId: saved.id,
+      details: `Fiche FOR-INS-004 (${saved.date} · Shift ${saved.shift}) — ${saved.rows.length} ligne(s), ${saved.clientMission || 'Mission terrain'}.`,
+    });
+
+    res.json({ data: saved });
+  };
+
+  router.post('/inspections', requireAuth, upsertInspectionSheet);
+  router.put('/inspections/:id', requireAuth, upsertInspectionSheet);
 
   return router;
 }
