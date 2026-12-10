@@ -1,3 +1,4 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import fs from 'fs';
 import path from 'path';
 import type {
@@ -15,7 +16,24 @@ const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'autobarriere-db.json');
 
+// Supabase (free tier) is the database whenever it is configured.
+// Without SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY the app falls back
+// to the local JSON file, so local development keeps working.
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const STATE_ROW_ID = 'main';
+
+let supabase: SupabaseClient | null = null;
+if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+  supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false },
+  });
+}
+
 let dbCache: DatabaseSchema | null = null;
+// Saves to Supabase run one after another so a slow write can never
+// overwrite a newer state.
+let saveChain: Promise<void> = Promise.resolve();
 
 export function ensureDirectories(): void {
   if (!fs.existsSync(DATA_DIR)) {
@@ -26,29 +44,78 @@ export function ensureDirectories(): void {
   }
 }
 
-export function getDb(): DatabaseSchema {
+function loadFromFile(): DatabaseSchema | null {
+  if (!fs.existsSync(DB_FILE)) return null;
+  try {
+    const raw = fs.readFileSync(DB_FILE, 'utf-8');
+    const parsed = JSON.parse(raw) as DatabaseSchema;
+    if (parsed.settings?.rc === 'Tanger N° 84512' && parsed.settings?.ice === '001928374000027') {
+      parsed.settings = createSeedDatabase().settings;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function saveToSupabase(db: DatabaseSchema): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('app_state')
+    .upsert({ id: STATE_ROW_ID, data: db, updated_at: new Date().toISOString() });
+  if (error) {
+    console.error('Supabase save failed:', error.message);
+  }
+}
+
+/**
+ * Load the database. With Supabase configured the state lives in the
+ * `app_state` table (one row, JSON). On the very first run the existing
+ * local file is migrated into Supabase when present, otherwise a fresh
+ * seed database is created.
+ */
+export async function initDb(): Promise<DatabaseSchema> {
   if (dbCache) return dbCache;
   ensureDirectories();
-  if (fs.existsSync(DB_FILE)) {
-    try {
-      const raw = fs.readFileSync(DB_FILE, 'utf-8');
-      dbCache = JSON.parse(raw) as DatabaseSchema;
-      if (dbCache.settings?.rc === 'Tanger N° 84512' && dbCache.settings?.ice === '001928374000027') {
-        dbCache.settings = createSeedDatabase().settings;
-        saveDb();
-      }
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('app_state')
+      .select('data')
+      .eq('id', STATE_ROW_ID)
+      .maybeSingle();
+    if (!error && data?.data) {
+      dbCache = data.data as DatabaseSchema;
       return dbCache;
-    } catch {
-      // Fallback to fresh seed if corrupted
     }
+    if (error) {
+      console.error('Supabase load failed, using local data:', error.message);
+    }
+    dbCache = loadFromFile() ?? createSeedDatabase();
+    await saveToSupabase(dbCache);
+    return dbCache;
   }
-  dbCache = createSeedDatabase();
-  saveDb();
+  dbCache = loadFromFile() ?? createSeedDatabase();
+  if (!fs.existsSync(DB_FILE)) saveDb();
+  return dbCache;
+}
+
+export function getDb(): DatabaseSchema {
+  if (dbCache) return dbCache;
+  // Safety net when initDb() was not awaited: load synchronously.
+  dbCache = loadFromFile() ?? createSeedDatabase();
+  if (!supabase && !fs.existsSync(DB_FILE)) saveDb();
   return dbCache;
 }
 
 export function saveDb(): void {
   if (!dbCache) return;
+  if (supabase) {
+    const snapshot = dbCache;
+    saveChain = saveChain
+      .then(() => saveToSupabase(snapshot))
+      .catch((err) => console.error('Supabase save failed:', err));
+    return;
+  }
   ensureDirectories();
   fs.writeFileSync(DB_FILE, JSON.stringify(dbCache, null, 2), 'utf-8');
 }
