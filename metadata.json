@@ -1,0 +1,6 @@
+{
+  "name": "AutoBarrière",
+  "description": "Plateforme de placement et de gestion de main-d'œuvre industrielle au Maroc — Opérateurs machine et contrôleurs qualité.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
