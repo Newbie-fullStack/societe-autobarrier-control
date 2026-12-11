@@ -156,12 +156,15 @@ export function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-orange-400">
+            Valorisation Contractuelle · MAD HT
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
             Heures & Facturation Client
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Consolidation des heures pointées et valorisation contractuelle par usine (MAD HT)
             {dateFrom && dateTo ? ` · Plage ${dateFrom} → ${dateTo}` : ` · Mois ${month}`}
             {selectedShift ? ` · Équipe ${selectedShift.name}` : ''}.
@@ -173,13 +176,13 @@ export function BillingPage() {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+            className="px-3 py-2 text-xs font-mono rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 focus:outline-none focus:border-orange-500"
           />
           <select
             value={selectedFactoryId}
             disabled={factories.length === 1}
             onChange={(e) => setSelectedFactoryId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 disabled:opacity-70"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 disabled:opacity-70 focus:outline-none focus:border-orange-500"
           >
             {factories.length > 1 && <option value="all">Toutes les usines</option>}
             {factories.map((f) => (
@@ -194,24 +197,36 @@ export function BillingPage() {
       <AdvancedFiltersPanel periodLabel="Période facturée" />
 
       {/* Aggregate Totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Collaborateurs actifs</div>
-          <div className="font-display text-2xl font-bold mt-1 tabular-nums">{totals.headcount}</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-200 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+        <div className="bg-white dark:bg-[#111824] p-5">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Collaborateurs actifs
+          </div>
+          <div className="font-display text-2xl font-bold mt-1.5 tabular-nums text-zinc-950 dark:text-white">
+            {totals.headcount}
+          </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Heures normales</div>
-          <div className="font-display text-2xl font-bold mt-1 tabular-nums">{totals.normalHours} h</div>
+        <div className="bg-white dark:bg-[#111824] p-5">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Heures normales
+          </div>
+          <div className="font-display text-2xl font-bold mt-1.5 tabular-nums text-zinc-950 dark:text-white">
+            {totals.normalHours} h
+          </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Heures supplémentaires</div>
-          <div className="font-display text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
+        <div className="bg-white dark:bg-[#111824] p-5">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Heures supplémentaires
+          </div>
+          <div className="font-display text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1.5 tabular-nums">
             {totals.overtimeHours} h
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Montant consolidé (HT)</div>
-          <div className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">
+        <div className="bg-white dark:bg-[#111824] p-5">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Montant consolidé (HT)
+          </div>
+          <div className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1.5 tabular-nums">
             {totals.amountMad.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD
           </div>
         </div>
@@ -220,11 +235,11 @@ export function BillingPage() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="h-52 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+            <div key={i} className="h-52 rounded-lg bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
           ))}
         </div>
       ) : summaries.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 p-10 rounded-xl border border-slate-200 dark:border-slate-800 text-center text-sm text-slate-500">
+        <div className="bg-white dark:bg-[#111824] p-10 rounded-lg border border-zinc-200 dark:border-zinc-800 text-center text-sm text-zinc-500">
           Aucune donnée de facturation disponible pour cette sélection.
         </div>
       ) : (
@@ -232,22 +247,24 @@ export function BillingPage() {
           {summaries.map((fac) => (
             <div
               key={fac.factoryId}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+              className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden"
             >
-              <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#0F2A44] dark:text-white">
+                  <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
                     {fac.factoryName}
                   </h2>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  <div className="text-xs font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
                     {fac.city} · Contrat {fac.contractRef} · ICE {fac.ice}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="text-end me-2">
-                    <div className="text-xs text-slate-500">Total Période HT</div>
-                    <div className="font-display font-bold text-base text-[#0F2A44] dark:text-white tabular-nums">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                      Total Période HT
+                    </div>
+                    <div className="font-display font-bold text-base text-zinc-950 dark:text-white tabular-nums">
                       {fac.totalAmountMad.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} MAD
                     </div>
                   </div>
@@ -255,7 +272,7 @@ export function BillingPage() {
                     type="button"
                     disabled={fac.lines.length === 0}
                     onClick={() => handleExportExcel(fac)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-40 whitespace-nowrap"
                   >
                     <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
                     <span>Excel</span>
@@ -264,7 +281,7 @@ export function BillingPage() {
                     type="button"
                     disabled={fac.lines.length === 0}
                     onClick={() => handleExportPdf(fac)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 disabled:opacity-40 whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold disabled:opacity-40 whitespace-nowrap"
                   >
                     <FileText className="w-4 h-4" />
                     <span>PDF</span>
@@ -273,13 +290,13 @@ export function BillingPage() {
               </div>
 
               {fac.lines.length === 0 ? (
-                <div className="p-6 text-xs text-slate-500">
+                <div className="p-6 text-xs text-zinc-500">
                   Aucun pointage validé sur {month} pour cette usine.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
                       <tr>
                         <th className="text-start px-4 py-3 font-semibold">Matricule</th>
                         <th className="text-start px-4 py-3 font-semibold">Collaborateur</th>
@@ -291,19 +308,23 @@ export function BillingPage() {
                         <th className="text-end px-4 py-3 font-semibold">Montant (MAD)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                       {fac.lines.map((line) => (
-                        <tr key={line.employeeId} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="px-4 py-3 font-mono text-xs">{line.matricule}</td>
-                          <td className="px-4 py-3 font-medium">{line.employeeName}</td>
-                          <td className="px-4 py-3 text-xs text-slate-500">{line.positionTitle}</td>
-                          <td className="px-4 py-3 text-end tabular-nums">{line.daysPresent}</td>
-                          <td className="px-4 py-3 text-end tabular-nums">{line.normalHours} h</td>
-                          <td className="px-4 py-3 text-end tabular-nums text-orange-600 dark:text-orange-400">
+                        <tr key={line.employeeId} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                          <td className="px-4 py-3 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                            {line.matricule}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-zinc-900 dark:text-white">
+                            {line.employeeName}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-zinc-500">{line.positionTitle}</td>
+                          <td className="px-4 py-3 text-end font-mono tabular-nums">{line.daysPresent}</td>
+                          <td className="px-4 py-3 text-end font-mono tabular-nums">{line.normalHours} h</td>
+                          <td className="px-4 py-3 text-end font-mono tabular-nums text-orange-600 dark:text-orange-400">
                             {line.overtimeHours} h
                           </td>
-                          <td className="px-4 py-3 text-end tabular-nums">{line.hourlyRateMad} MAD</td>
-                          <td className="px-4 py-3 text-end font-semibold tabular-nums">
+                          <td className="px-4 py-3 text-end font-mono tabular-nums">{line.hourlyRateMad} MAD</td>
+                          <td className="px-4 py-3 text-end font-mono font-semibold tabular-nums text-zinc-950 dark:text-white">
                             {line.totalMad.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}
                           </td>
                         </tr>
@@ -463,12 +484,15 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-orange-400">
+            Consolidation & Reporting
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
             Rapports & Exports RH / Direction
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             {selectedFactory
               ? `Périmètre : ${selectedFactory.name} (${selectedFactory.city})${selectedShift ? ` · Équipe ${selectedShift.name}` : ''} · Exports Excel (.xlsx) et PDF.`
               : `${selectedShift ? `Équipe ${selectedShift.name} · ` : ''}Générez vos états consolidés au format Excel (.xlsx) et PDF.`}
@@ -478,21 +502,26 @@ export function ReportsPage() {
           type="month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+          className="px-3 py-2 text-xs font-mono rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 focus:outline-none focus:border-orange-500"
         />
       </div>
 
       <AdvancedFiltersPanel periodLabel="Période d'export" />
 
       {loading ? (
-        <div className="h-64 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+        <div className="h-64 rounded-lg bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+            <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="font-display font-bold text-base">Annuaire & Affectations</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
+                  Export Effectifs
+                </div>
+                <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
+                  Annuaire & Affectations
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   Liste complète des {employees.length} opérateurs et contrôleurs qualité avec contrats et soldes de congés.
                 </p>
               </div>
@@ -500,7 +529,7 @@ export function ReportsPage() {
                 <button
                   type="button"
                   onClick={exportEmployeesExcel}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Excel</span>
@@ -508,7 +537,7 @@ export function ReportsPage() {
                 <button
                   type="button"
                   onClick={exportEmployeesPdf}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>PDF</span>
@@ -516,34 +545,44 @@ export function ReportsPage() {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+            <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="font-display font-bold text-base">Relevé des Pointages</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
+                  Export Terrain
+                </div>
+                <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
+                  Relevé des Pointages
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   {attendances.length} pointages enregistrés sur la période {month} (présences, retards, heures sup.).
                 </p>
               </div>
               <button
                 type="button"
                 onClick={exportAttendancesExcel}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Télécharger Journal Pointages (.xlsx)</span>
               </button>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+            <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="font-display font-bold text-base">Synthèse Facturation</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
+                  Export Direction
+                </div>
+                <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
+                  Synthèse Facturation
+                </h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   Comparatif multi-usines des volumes horaires normaux et supplémentaires valorisés en MAD.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={exportBillingGlobalPdf}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Exporter Synthèse PDF</span>
@@ -551,19 +590,19 @@ export function ReportsPage() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
-            <h2 className="font-display font-bold text-base mb-4">
+          <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white mb-4">
               Volume horaire mensuel par site ({month})
             </h2>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" opacity={0.4} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#d4d4d8" opacity={0.35} />
                   <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip />
-                  <Bar dataKey="normal" name="Heures normales" fill="#0F2A44" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="overtime" name="Heures sup." fill="#F97316" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="normal" name="Heures normales" fill="#18181B" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="overtime" name="Heures sup." fill="#EA580C" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -615,45 +654,48 @@ export function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-orange-400">
+            Traçabilité & Sécurité
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
             Journal d’activité & Traçabilité
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Historique immuable des connexions, affectations, pointages, validations de congés et modifications.
           </p>
         </div>
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 text-xs font-semibold hover:bg-zinc-800 whitespace-nowrap"
         >
-          <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+          <FileSpreadsheet className="w-4 h-4 text-emerald-500" />
           <span>Exporter Excel</span>
         </button>
       </div>
 
       <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filtrer par action, utilisateur ou détail…"
-          className="w-full ps-9 pe-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+          className="w-full ps-9 pe-3 py-2 text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
         />
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Chargement du journal…</div>
+          <div className="p-8 text-center text-sm text-zinc-500">Chargement du journal…</div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">Aucun événement enregistré.</div>
+          <div className="p-8 text-center text-sm text-zinc-500">Aucun événement enregistré.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
                 <tr>
                   <th className="text-start px-4 py-3 font-semibold">Horodatage</th>
                   <th className="text-start px-4 py-3 font-semibold">Utilisateur</th>
@@ -662,21 +704,21 @@ export function AuditLogsPage() {
                   <th className="text-start px-4 py-3 font-semibold">Détails</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {filtered.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500 whitespace-nowrap tabular-nums">
+                  <tr key={log.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                    <td className="px-4 py-3 font-mono text-xs text-zinc-500 whitespace-nowrap tabular-nums">
                       {new Date(log.createdAt).toLocaleString('fr-FR')}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-xs">{log.userName}</div>
-                      <div className="text-[11px] text-slate-400">{log.userRole}</div>
+                      <div className="font-medium text-xs text-zinc-900 dark:text-white">{log.userName}</div>
+                      <div className="text-[11px] font-mono text-zinc-400">{log.userRole}</div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0F2A44] dark:text-orange-400 whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-orange-600 dark:text-orange-400 whitespace-nowrap">
                       {log.action}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{log.entityType}</td>
-                    <td className="px-4 py-3 text-xs text-slate-700 dark:text-slate-300">{log.details}</td>
+                    <td className="px-4 py-3 text-xs font-mono text-zinc-500">{log.entityType}</td>
+                    <td className="px-4 py-3 text-xs text-zinc-700 dark:text-zinc-300">{log.details}</td>
                   </tr>
                 ))}
               </tbody>
@@ -779,31 +821,34 @@ export function SettingsPage() {
   };
 
   if (loading) {
-    return <div className="h-64 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />;
+    return <div className="h-64 rounded-lg bg-zinc-200 dark:bg-zinc-800 animate-pulse" />;
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <div className="text-[10px] font-mono uppercase tracking-widest text-orange-400">
+            Administration Système
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white mt-0.5">
             Paramètres, Accès & CMS Public
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 mt-1">
             Configuration légale AutoBarrière, gestion des rôles RBAC et édition multilingue du site vitrine.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-[#111824] border border-zinc-800 rounded-md">
           {isSuperAdmin && (
             <>
               <button
                 type="button"
                 onClick={() => setTab('company')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                   tab === 'company'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <Settings className="w-3.5 h-3.5" />
@@ -812,10 +857,10 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setTab('users')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                   tab === 'users'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
@@ -826,10 +871,10 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => setTab('cms')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
               tab === 'cms'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'bg-orange-600 text-white'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -841,7 +886,7 @@ export function SettingsPage() {
       {tab === 'company' && settings && isSuperAdmin && (
         <form
           onSubmit={handleSaveSettings}
-          className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-5 max-w-3xl"
+          className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-5 max-w-3xl"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -849,7 +894,7 @@ export function SettingsPage() {
               <input
                 value={settings.companyName}
                 onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -859,7 +904,7 @@ export function SettingsPage() {
                   value={settings.legalForm || ''}
                   onChange={(e) => setSettings({ ...settings, legalForm: e.target.value })}
                   placeholder="SARL"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
               <div>
@@ -868,7 +913,7 @@ export function SettingsPage() {
                   value={settings.capital || ''}
                   onChange={(e) => setSettings({ ...settings, capital: e.target.value })}
                   placeholder="100 000 DHS"
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
             </div>
@@ -877,7 +922,7 @@ export function SettingsPage() {
               <input
                 value={settings.rc}
                 onChange={(e) => setSettings({ ...settings, rc: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -886,7 +931,7 @@ export function SettingsPage() {
                 value={settings.ice}
                 onChange={(e) => setSettings({ ...settings, ice: e.target.value })}
                 placeholder="15 chiffres (ex: 003...)"
-                className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -894,7 +939,7 @@ export function SettingsPage() {
               <input
                 value={settings.city}
                 onChange={(e) => setSettings({ ...settings, city: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -902,7 +947,7 @@ export function SettingsPage() {
               <input
                 value={settings.phone}
                 onChange={(e) => setSettings({ ...settings, phone: e.target.value, whatsapp: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -911,7 +956,7 @@ export function SettingsPage() {
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -921,7 +966,7 @@ export function SettingsPage() {
                 value={settings.website || ''}
                 onChange={(e) => setSettings({ ...settings, website: e.target.value })}
                 placeholder="https://autobarrier-ma.com"
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div className="sm:col-span-2">
@@ -929,7 +974,7 @@ export function SettingsPage() {
               <input
                 value={settings.address}
                 onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div className="sm:col-span-2">
@@ -938,7 +983,7 @@ export function SettingsPage() {
                 rows={2}
                 value={settings.activity || ''}
                 onChange={(e) => setSettings({ ...settings, activity: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -947,7 +992,7 @@ export function SettingsPage() {
                 type="url"
                 value={settings.charikaUrl || ''}
                 onChange={(e) => setSettings({ ...settings, charikaUrl: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -958,14 +1003,14 @@ export function SettingsPage() {
                 onChange={(e) =>
                   setSettings({ ...settings, defaultLeaveDaysPerYear: Number(e.target.value) })
                 }
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
           >
             <Save className="w-4 h-4" />
             <span>Enregistrer la configuration</span>
@@ -975,24 +1020,24 @@ export function SettingsPage() {
 
       {tab === 'users' && isSuperAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#0F2A44] dark:text-orange-400" />
+          <div className="lg:col-span-7 bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+            <div className="bg-zinc-900 dark:bg-[#0B111A] text-white px-5 py-3.5 border-b border-zinc-800 flex items-center gap-2">
+              <Shield className="w-4 h-4 text-orange-400" />
               <h2 className="font-display font-bold text-sm">Comptes Administratifs & Clients</h2>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {users.map((u) => (
                 <div key={u.id} className="px-5 py-3.5 flex items-center justify-between gap-4">
                   <div>
-                    <div className="font-semibold text-sm">{u.name}</div>
-                    <div className="text-xs text-slate-500 font-mono">{u.email}</div>
+                    <div className="font-semibold text-sm text-zinc-900 dark:text-white">{u.name}</div>
+                    <div className="text-xs text-zinc-500 font-mono">{u.email}</div>
                   </div>
                   <div className="text-end">
-                    <div className="text-xs font-semibold text-[#0F2A44] dark:text-orange-400">
+                    <div className="text-xs font-semibold text-orange-600 dark:text-orange-400">
                       {t(`role.${u.role}`)}
                     </div>
                     {u.factoryId && (
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] font-mono text-zinc-400">
                         {factories.find((f) => f.id === u.factoryId)?.name || u.factoryId}
                       </div>
                     )}
@@ -1004,16 +1049,18 @@ export function SettingsPage() {
 
           <form
             onSubmit={handleCreateUser}
-            className="lg:col-span-5 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 h-fit"
+            className="lg:col-span-5 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4 h-fit"
           >
-            <h2 className="font-display font-bold text-base">Créer un accès RBAC</h2>
+            <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
+              Créer un accès RBAC
+            </h2>
             <div>
               <label className="block text-xs font-semibold mb-1">Nom complet</label>
               <input
                 required
                 value={newUser.name}
                 onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -1023,7 +1070,7 @@ export function SettingsPage() {
                 type="email"
                 value={newUser.email}
                 onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <div>
@@ -1031,7 +1078,7 @@ export function SettingsPage() {
               <select
                 value={newUser.role}
                 onChange={(e) => setNewUser({ ...newUser, role: e.target.value as Role })}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               >
                 <option value="hr_manager">Gestionnaire RH</option>
                 <option value="supervisor">Superviseur Terrain</option>
@@ -1045,7 +1092,7 @@ export function SettingsPage() {
                 <select
                   value={newUser.factoryId}
                   onChange={(e) => setNewUser({ ...newUser, factoryId: e.target.value })}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 >
                   <option value="">Sélectionner une usine</option>
                   {factories.map((f) => (
@@ -1062,12 +1109,12 @@ export function SettingsPage() {
                 required
                 value={newUser.password}
                 onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
-                className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                className="w-full px-3 py-2 text-sm font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
               />
             </div>
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
             >
               <Plus className="w-4 h-4" />
               <span>Provisionner le compte</span>
@@ -1084,10 +1131,10 @@ export function SettingsPage() {
                 key={p.slug}
                 type="button"
                 onClick={() => setSelectedSlug(p.slug)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors ${
                   selectedSlug === p.slug
-                    ? 'bg-[#0F2A44] text-white border-[#0F2A44] dark:bg-orange-500 dark:border-orange-500'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'bg-orange-600 text-white border-orange-600'
+                    : 'bg-white dark:bg-[#111824] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:border-zinc-400'
                 }`}
               >
                 {p.titleFr}
@@ -1097,7 +1144,7 @@ export function SettingsPage() {
 
           <form
             onSubmit={handleSaveCms}
-            className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4"
+            className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -1111,7 +1158,7 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
               <div>
@@ -1126,7 +1173,7 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
               <div>
@@ -1140,7 +1187,7 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
             </div>
@@ -1158,7 +1205,7 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
               <div>
@@ -1174,7 +1221,7 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
               <div>
@@ -1189,14 +1236,14 @@ export function SettingsPage() {
                       ),
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold"
             >
               <Save className="w-4 h-4" />
               <span>Publier la page</span>

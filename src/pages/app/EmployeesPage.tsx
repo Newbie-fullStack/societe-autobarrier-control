@@ -110,12 +110,12 @@ export function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
             Employés ({employees.length})
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 font-mono mt-1">
             {selectedFactory
               ? `Périmètre : ${selectedFactory.name} (${selectedFactory.city}) · Données CIN masquées hors RH/Admin.`
               : 'Opérateurs machine et contrôleurs qualité · Données CIN masquées hors RH/Admin.'}
@@ -125,7 +125,7 @@ export function EmployeesPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Nouvel employé</span>
@@ -145,18 +145,18 @@ export function EmployeesPage() {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Matricule, nom, compétence…"
-              className="w-full ps-9 pe-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+              className="w-full ps-9 pe-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
             />
           </div>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
           >
             <option value="all">Tous les métiers</option>
             <option value="operator">Opérateurs Machine</option>
@@ -165,7 +165,7 @@ export function EmployeesPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
           >
             <option value="all">Tous les statuts</option>
             <option value="on_mission">En mission</option>
@@ -177,7 +177,7 @@ export function EmployeesPage() {
             value={selectedFactoryId}
             disabled={factories.length === 1}
             onChange={(e) => setSelectedFactoryId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-70"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] disabled:opacity-70"
           >
             {factories.length > 1 && <option value="all">Toutes les usines</option>}
             {factories.map((f) => (
@@ -190,9 +190,9 @@ export function EmployeesPage() {
       </AdvancedFiltersPanel>
 
       {/* Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3 font-semibold">Matricule</th>
               <th className="text-start px-4 py-3 font-semibold">Collaborateur</th>
@@ -203,43 +203,43 @@ export function EmployeesPage() {
               <th className="text-end px-4 py-3 font-semibold">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-zinc-400">
                   Chargement des dossiers…
                 </td>
               </tr>
             ) : employees.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
                   Aucun employé trouvé pour ces filtres.
                 </td>
               </tr>
             ) : (
               employees.map((emp) => (
-                <tr key={emp.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                <tr key={emp.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                   <td className="px-4 py-3 font-mono font-semibold tabular-nums whitespace-nowrap">
                     {emp.matricule}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900 dark:text-white">
+                    <div className="font-semibold text-zinc-950 dark:text-white">
                       {emp.firstName} {emp.lastName}
                     </div>
-                    <div className="text-[11px] text-slate-500 font-mono">CIN {emp.cin} · {emp.city}</div>
+                    <div className="text-[11px] text-zinc-500 font-mono">CIN {emp.cin} · {emp.city}</div>
                   </td>
                   <td className="px-4 py-3">{emp.positionTitle}</td>
                   <td className="px-4 py-3">
                     {emp.currentFactoryName ? (
                       <div>
                         <div className="font-medium">{emp.currentFactoryName}</div>
-                        <div className="text-[11px] text-slate-500">{emp.currentShiftName}</div>
+                        <div className="text-[11px] text-zinc-500">{emp.currentShiftName}</div>
                       </div>
                     ) : (
-                      <span className="text-slate-400">Non affecté</span>
+                      <span className="text-zinc-400">Non affecté</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">{emp.contractType}</td>
+                  <td className="px-4 py-3 font-mono">{emp.contractType}</td>
                   <td className="px-4 py-3">
                     <StatusText status={emp.status} label={t(`status.${emp.status}`)} />
                   </td>
@@ -261,9 +261,9 @@ export function EmployeesPage() {
 
       {/* Employee Detail Drawer */}
       {selected && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex justify-end">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-xl h-full overflow-y-auto p-6 space-y-6 border-s border-slate-200 dark:border-slate-800">
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex justify-end">
+          <div className="bg-white dark:bg-[#111824] w-full max-w-xl h-full overflow-y-auto p-6 space-y-6 border-s border-zinc-200 dark:border-zinc-800">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
               <div>
                 <div className="font-mono text-xs text-orange-600 dark:text-orange-400 font-semibold">
                   {selected.matricule}
@@ -271,35 +271,35 @@ export function EmployeesPage() {
                 <h2 className="font-display text-xl font-bold mt-0.5">
                   {selected.firstName} {selected.lastName}
                 </h2>
-                <div className="text-xs text-slate-500 mt-1">{selected.positionTitle} · {selected.contractType}</div>
+                <div className="text-xs text-zinc-500 mt-1">{selected.positionTitle} · {selected.contractType}</div>
               </div>
-              <button type="button" onClick={() => setSelected(null)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+              <button type="button" onClick={() => setSelected(null)} className="p-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-4 text-xs">
               <div>
-                <span className="text-slate-500 block">CIN</span>
+                <span className="text-zinc-500 block">CIN</span>
                 <span className="font-mono font-semibold">{selected.cin}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Téléphone</span>
+                <span className="text-zinc-500 block">Téléphone</span>
                 <span className="font-mono">{selected.phone}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Date d’embauche</span>
+                <span className="text-zinc-500 block">Date d’embauche</span>
                 <span className="font-mono tabular-nums">{selected.hireDate}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Solde congés</span>
-                <span className="font-semibold tabular-nums">{selected.leaveBalanceDays} jours</span>
+                <span className="text-zinc-500 block">Solde congés</span>
+                <span className="font-mono font-semibold tabular-nums">{selected.leaveBalanceDays} jours</span>
               </div>
             </div>
 
             <div>
               <div className="text-xs font-bold mb-2">Compétences & Machines maîtrisées</div>
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+              <div className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
                 <div><strong>Compétences :</strong> {selected.skills.join(' · ') || 'Standard'}</div>
                 <div><strong>Machines :</strong> {selected.machines.join(' · ') || 'Polyvalent'}</div>
                 <div><strong>Certifications :</strong> {selected.certifications.join(' · ')}</div>
@@ -313,13 +313,13 @@ export function EmployeesPage() {
                   {selected.documents.map((doc) => (
                     <div
                       key={doc.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-xs"
+                      className="flex items-center justify-between p-3 rounded-md border border-zinc-200 dark:border-zinc-800 text-xs"
                     >
                       <div className="flex items-center gap-2.5">
-                        <FileText className="w-4 h-4 text-orange-500 shrink-0" />
+                        <FileText className="w-4 h-4 text-orange-600 shrink-0" />
                         <div>
                           <div className="font-semibold">{doc.label}</div>
-                          <div className="text-[11px] text-slate-500">{doc.fileName}</div>
+                          <div className="text-[11px] text-zinc-500 font-mono">{doc.fileName}</div>
                         </div>
                       </div>
                       {doc.expiresAt && (
@@ -334,11 +334,11 @@ export function EmployeesPage() {
             )}
 
             {canManage && (
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+              <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
                 <button
                   type="button"
                   onClick={() => handleArchive(selected)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-red-200 dark:border-red-900 text-red-600 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-red-200 dark:border-red-900 text-red-600 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Archiver le dossier</span>
@@ -351,45 +351,45 @@ export function EmployeesPage() {
 
       {/* Create Employee Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreate}
-            className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4"
+            className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">Nouvel employé (matricule auto)</h2>
-              <button type="button" onClick={() => setCreateOpen(false)}>
+              <button type="button" onClick={() => setCreateOpen(false)} className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Prénom *</label>
-                <input required value={newEmp.firstName} onChange={(e) => setNewEmp({ ...newEmp, firstName: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required value={newEmp.firstName} onChange={(e) => setNewEmp({ ...newEmp, firstName: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Nom *</label>
-                <input required value={newEmp.lastName} onChange={(e) => setNewEmp({ ...newEmp, lastName: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required value={newEmp.lastName} onChange={(e) => setNewEmp({ ...newEmp, lastName: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">CIN *</label>
-                <input required value={newEmp.cin} onChange={(e) => setNewEmp({ ...newEmp, cin: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required value={newEmp.cin} onChange={(e) => setNewEmp({ ...newEmp, cin: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Téléphone *</label>
-                <input required value={newEmp.phone} onChange={(e) => setNewEmp({ ...newEmp, phone: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required value={newEmp.phone} onChange={(e) => setNewEmp({ ...newEmp, phone: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Email *</label>
-                <input required type="email" value={newEmp.email} onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required type="email" value={newEmp.email} onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Ville *</label>
-                <input required value={newEmp.city} onChange={(e) => setNewEmp({ ...newEmp, city: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950" />
+                <input required value={newEmp.city} onChange={(e) => setNewEmp({ ...newEmp, city: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Poste *</label>
-                <select value={newEmp.positionId} onChange={(e) => setNewEmp({ ...newEmp, positionId: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+                <select value={newEmp.positionId} onChange={(e) => setNewEmp({ ...newEmp, positionId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
                   {positions.map((p) => (
                     <option key={p.id} value={p.id}>{p.title}</option>
                   ))}
@@ -397,7 +397,7 @@ export function EmployeesPage() {
               </div>
               <div>
                 <label className="block font-semibold mb-1">Contrat *</label>
-                <select value={newEmp.contractType} onChange={(e) => setNewEmp({ ...newEmp, contractType: e.target.value as 'CDI' | 'CDD' | 'Intérim' | 'ANAPEC' })} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+                <select value={newEmp.contractType} onChange={(e) => setNewEmp({ ...newEmp, contractType: e.target.value as 'CDI' | 'CDD' | 'Intérim' | 'ANAPEC' })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
                   <option value="CDI">CDI</option>
                   <option value="CDD">CDD</option>
                   <option value="Intérim">Intérim</option>
@@ -406,8 +406,8 @@ export function EmployeesPage() {
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700">Annuler</button>
-              <button type="submit" className="px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 text-white">Créer le dossier</button>
+              <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 text-xs font-semibold rounded-md border border-zinc-300 dark:border-zinc-700">Annuler</button>
+              <button type="submit" className="px-4 py-2 text-xs font-semibold rounded-md bg-orange-600 hover:bg-orange-700 text-white">Créer le dossier</button>
             </div>
           </form>
         </div>

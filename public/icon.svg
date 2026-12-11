@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="96" fill="#0B111A" />
+  <rect x="28" y="28" width="456" height="456" rx="72" stroke="#1E293B" stroke-width="6" />
+  <!-- Corner scan brackets -->
+  <path d="M116 176V132C116 123.163 123.163 116 132 116H176" stroke="#F97316" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M336 116H380C388.837 116 396 123.163 396 132V176" stroke="#F97316" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M396 336V380C396 388.837 388.837 396 380 396H336" stroke="#F97316" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M176 396H132C123.163 396 116 388.837 116 380V336" stroke="#F97316" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Precision 1D Barcode bars -->
+  <rect x="156" y="176" width="18" height="160" rx="4" fill="#F8FAFC" />
+  <rect x="190" y="176" width="10" height="160" rx="3" fill="#F8FAFC" />
+  <rect x="216" y="176" width="26" height="160" rx="4" fill="#F8FAFC" />
+  <rect x="258" y="176" width="12" height="160" rx="3" fill="#F8FAFC" />
+  <rect x="286" y="176" width="22" height="160" rx="4" fill="#F8FAFC" />
+  <rect x="324" y="176" width="10" height="160" rx="3" fill="#F8FAFC" />
+  <rect x="346" y="176" width="14" height="160" rx="3" fill="#F8FAFC" />
+  <!-- Active laser scan line -->
+  <rect x="128" y="248" width="256" height="16" rx="8" fill="#F97316" />
+</svg>

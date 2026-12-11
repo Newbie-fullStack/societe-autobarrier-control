@@ -26,6 +26,7 @@ import {
   useNetworkSync,
 } from '../../lib/attendanceSync.ts';
 import { BrandLogo } from '../../components/ui/BrandLogo.tsx';
+import { InstallScanAppButton } from '../../components/ui/InstallScanAppButton.tsx';
 import { InspectionScannerPage } from './InspectionScannerPage.tsx';
 
 const AUTHORIZED_SCAN_PRESETS = [
@@ -151,7 +152,7 @@ export function PrivateScannerPortalPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-sm text-slate-500 dark:text-slate-400">
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F4F7] dark:bg-[#090D14] text-sm font-mono text-zinc-500 dark:text-zinc-400">
         Vérification de la session privée Scan…
       </div>
     );
@@ -160,97 +161,110 @@ export function PrivateScannerPortalPage() {
   // Private Authentication Gate when unauthenticated
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 sm:px-8 flex items-center justify-between gap-6">
+      <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#090D14] text-zinc-900 dark:text-zinc-100 flex flex-col">
+        <header className="h-16 border-b border-zinc-800 bg-[#0B111A] text-white px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo className="h-8 w-auto shrink-0" />
-            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+            <div className="bg-white rounded px-2 py-1 shrink-0">
+              <BrandLogo className="h-7 w-auto" />
+            </div>
+            <span className="text-zinc-600 hidden sm:inline" aria-hidden="true">
               /
             </span>
-            <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap truncate">
-              Interface Privée Scan FOR-INS-004
+            <span className="text-xs sm:text-sm font-mono font-medium text-zinc-300 whitespace-nowrap truncate">
+              Poste Privé Scan · FOR-INS-004
             </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <InstallScanAppButton
+              variant="primary"
+              label="Télécharger App Scan"
+              className="min-h-[40px]"
+            />
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-md border border-zinc-700 bg-[#111824] text-zinc-200 hover:bg-zinc-800"
               aria-label="Basculer le thème"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md border border-zinc-700 bg-[#111824] text-zinc-200 text-xs font-medium hover:bg-zinc-800 whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Accueil</span>
+              <span className="hidden sm:inline">Accueil</span>
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
+          <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Left Zone: Private Operational Overview */}
-            <div className="lg:col-span-6 flex flex-col justify-between bg-[#0F2A44] text-white rounded-xl p-8 sm:p-10 border border-slate-800">
+            <div className="lg:col-span-6 flex flex-col justify-between bg-[#0B111A] text-white rounded-lg p-7 sm:p-10 border border-zinc-800">
               <div className="space-y-6">
-                <div className="flex items-center gap-2 text-xs font-medium text-orange-300">
+                <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-orange-400">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>Accès restreint · Opérations de tri & contrôle qualité</span>
+                  <span>Accès restreint · Tri & Contrôle Qualité</span>
                 </div>
 
                 <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-balance">
                   Poste privé de scan code-barres & traçabilité FOR-INS-004
                 </h1>
 
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  Interface dédiée exclusivement aux inspecteurs, contrôleurs qualité et superviseurs d’atelier pour la lecture GALIA / Odette hors ligne et l’édition des fiches de mission.
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Interface atelier dédiée aux inspecteurs, contrôleurs qualité et superviseurs pour la lecture GALIA / Odette hors ligne et l’édition des fiches journalières.
                 </p>
 
-                <div className="pt-4 border-t border-white/15 space-y-3 text-xs text-slate-200">
+                <div className="pt-5 border-t border-zinc-800 space-y-3.5 text-xs text-zinc-300">
                   <div className="flex items-start gap-2.5">
-                    <ScanBarcode className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
+                    <ScanBarcode className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                     <span>
-                      Extraction automatique et variable de l’ID client (P), quantité (Q), N° de lot (H) et fournisseur (30S).
+                      Extraction dynamique et variable de l’ID client (P), quantité (Q), N° de lot (H) et fournisseur (30S).
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <WifiOff className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
+                    <WifiOff className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                     <span>
-                      Continuité hors ligne garantie dans IndexedDB avec synchronisation chiffrée dès le retour réseau.
+                      Continuité hors ligne complète dans IndexedDB avec synchronisation chiffrée dès le retour réseau.
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <Lock className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
+                    <Lock className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" />
                     <span>
-                      Cloisonnement strict par usine et verrouillage rapide du poste entre équipes.
+                      Cloisonnement strict par usine et verrouillage rapide du terminal entre équipes.
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-white/15 text-[11px] text-slate-400 font-mono">
-                AUTOBARRIER CONTROL · FOR-INS-004 · DIFFUSION RESTREINTE
+              <div className="mt-8 pt-5 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[11px] text-zinc-500 font-mono">
+                  AUTOBARRIER · FOR-INS-004
+                </span>
+                <InstallScanAppButton
+                  variant="secondary"
+                  label="Installer sur téléphone"
+                />
               </div>
             </div>
 
             {/* Right Zone: Dedicated Private Sign-In Form */}
-            <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-7 sm:p-9 flex flex-col justify-center">
-              <div className="flex items-center gap-2 text-xs font-semibold text-orange-600 dark:text-orange-400 mb-2">
+            <div className="lg:col-span-6 bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 p-7 sm:p-9 flex flex-col justify-center">
+              <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-2">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Authentification poste Scan</span>
               </div>
-              <h2 className="font-display text-xl font-bold text-[#0F2A44] dark:text-white mb-1.5">
+              <h2 className="font-display text-xl font-bold text-zinc-950 dark:text-white mb-1.5">
                 Ouvrir une session privée
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-6">
                 Connectez-vous avec vos identifiants AutoBarrière pour accéder directement au scanner hors ligne sans passer par l’administration RH.
               </p>
 
               {authError && (
-                <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs font-medium text-red-700 dark:text-red-300">
+                <div className="mb-4 p-3 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs font-medium text-red-700 dark:text-red-300">
                   {authError}
                 </div>
               )}
@@ -267,7 +281,7 @@ export function PrivateScannerPortalPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="prenom.nom@autobarrier.ma"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
@@ -280,25 +294,25 @@ export function PrivateScannerPortalPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={authSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#0F2A44] hover:bg-[#163a5c] dark:bg-orange-500 dark:hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-sm font-semibold transition-colors whitespace-nowrap"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>{authSubmitting ? 'Ouverture du poste…' : 'Accéder au poste Scan'}</span>
                 </button>
               </form>
 
-              <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+              <div className="mt-6 pt-5 border-t border-zinc-200 dark:border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setShowPresets((v) => !v)}
-                  className="w-full flex items-center justify-between text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                  className="w-full flex items-center justify-between text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
                 >
                   <span>Comptes d’accès rapide (prévisualisation)</span>
                   {showPresets ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -312,13 +326,13 @@ export function PrivateScannerPortalPage() {
                         type="button"
                         disabled={authSubmitting}
                         onClick={() => void handlePresetSignIn(preset.email)}
-                        className="w-full text-start px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-orange-500 dark:hover:border-orange-500 flex items-center justify-between gap-3 text-xs transition-colors"
+                        className="w-full text-start px-3 py-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 hover:border-orange-500 dark:hover:border-orange-500 flex items-center justify-between gap-3 text-xs transition-colors"
                       >
                         <div>
-                          <div className="font-semibold text-[#0F2A44] dark:text-white">
+                          <div className="font-semibold text-zinc-950 dark:text-white">
                             {preset.label}
                           </div>
-                          <div className="font-mono text-[11px] text-slate-400">{preset.email}</div>
+                          <div className="font-mono text-[11px] text-zinc-400">{preset.email}</div>
                         </div>
                         <span className="text-orange-600 dark:text-orange-400 font-semibold whitespace-nowrap">
                           Ouvrir
@@ -338,42 +352,50 @@ export function PrivateScannerPortalPage() {
   const returnPath = user.role === 'employee' ? '/employee' : '/app';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#090D14] text-zinc-900 dark:text-zinc-100 flex flex-col">
       {/* Minimal Dedicated 3-Zone Private Top Bar */}
-      <header className="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-16 bg-[#0B111A] text-white border-b border-zinc-800 px-3 sm:px-6 flex items-center justify-between gap-3">
         {/* Zone 1: Brand + Private Workspace Identifier */}
         <div className="flex items-center gap-3 min-w-0">
-          <BrandLogo className="h-8 w-auto shrink-0" />
-          <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">
+          <div className="bg-white rounded px-2 py-1 shrink-0">
+            <BrandLogo className="h-6 w-auto" />
+          </div>
+          <span className="text-zinc-600 hidden sm:inline" aria-hidden="true">
             /
           </span>
-          <span className="text-xs sm:text-sm font-semibold text-[#0F2A44] dark:text-white whitespace-nowrap truncate">
+          <span className="text-xs sm:text-sm font-mono font-semibold text-zinc-100 whitespace-nowrap truncate">
             Poste Privé Scan FOR-INS-004
           </span>
         </div>
 
         {/* Zone 2: Clean Unboxed Operator Metadata */}
-        <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
-          <span className="font-semibold text-slate-800 dark:text-slate-200">{user.name}</span>
+        <div className="hidden xl:flex items-center gap-2 text-xs text-zinc-400 whitespace-nowrap truncate">
+          <span className="font-semibold text-zinc-100">{user.name}</span>
           <span aria-hidden="true">·</span>
           <span>{t(`role.${user.role}`)}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-mono">{syncState.storageEngine}</span>
+          <span className="font-mono text-orange-400">{syncState.storageEngine}</span>
         </div>
 
         {/* Zone 3: Functional Workstation Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          <InstallScanAppButton
+            variant="primary"
+            label="App Mobile"
+            className="min-h-[40px]"
+          />
+
           {/* Network & Auto-Sync Status */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setSyncOpen((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 !syncState.online
-                  ? 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                  ? 'border-red-800 bg-red-950/60 text-red-300'
                   : syncState.syncing || totalPending > 0
-                    ? 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
-                    : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-emerald-700 dark:text-emerald-400'
+                    ? 'border-amber-800 bg-amber-950/60 text-amber-300'
+                    : 'border-zinc-700 bg-[#111824] hover:bg-zinc-800 text-emerald-400'
               }`}
               aria-label="Statut réseau et synchronisation"
             >
@@ -384,28 +406,26 @@ export function PrivateScannerPortalPage() {
               ) : (
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span className="hidden sm:inline">
+              <span className="hidden sm:inline font-mono">
                 {syncState.syncing
                   ? 'Synchro…'
                   : !syncState.online
                     ? 'Hors ligne'
                     : totalPending > 0
-                      ? `En attente (${totalPending})`
+                      ? `Attente (${totalPending})`
                       : 'En ligne'}
               </span>
             </button>
 
             {syncOpen && (
-              <div className="absolute end-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg z-50 p-4 space-y-3 text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <span className="font-bold text-[#0F2A44] dark:text-white">
-                    Stockage {syncState.storageEngine}
-                  </span>
+              <div className="absolute end-0 mt-2 w-72 bg-white dark:bg-[#111824] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl z-50 p-4 space-y-3 text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
+                  <span className="font-bold">Stockage {syncState.storageEngine}</span>
                   <span className={syncState.online ? 'text-emerald-600' : 'text-red-600'}>
                     {syncState.online ? 'Connecté' : 'Hors ligne'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-300">
                   <span>Fiches FOR-INS-004 en attente</span>
                   <span className="font-mono font-bold tabular-nums">
                     {syncState.pendingInspections.length}
@@ -415,7 +435,7 @@ export function PrivateScannerPortalPage() {
                   type="button"
                   disabled={syncState.syncing}
                   onClick={() => void handleManualSync()}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white font-semibold hover:opacity-90 disabled:opacity-50"
+                  className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white font-semibold disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncState.syncing ? 'animate-spin' : ''}`} />
                   <span>Synchroniser maintenant</span>
@@ -424,16 +444,16 @@ export function PrivateScannerPortalPage() {
             )}
           </div>
 
-          <div className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+          <div className="hidden md:flex items-center gap-1 bg-[#111824] border border-zinc-800 p-1 rounded-md">
             {(['fr', 'ar', 'en'] as const).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLang(code)}
-                className={`px-2 py-1 text-xs font-semibold rounded ${
+                className={`px-2 py-1 text-xs font-mono font-semibold rounded ${
                   lang === code
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-500'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {code.toUpperCase()}
@@ -444,7 +464,7 @@ export function PrivateScannerPortalPage() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-md border border-zinc-700 bg-[#111824] text-zinc-200 hover:bg-zinc-800"
             aria-label="Basculer le thème"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -452,7 +472,7 @@ export function PrivateScannerPortalPage() {
 
           <Link
             to={returnPath}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md border border-zinc-700 bg-[#111824] text-zinc-200 text-xs font-medium hover:bg-zinc-800 whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{user.role === 'employee' ? 'Portail' : 'Back-office'}</span>
@@ -461,7 +481,7 @@ export function PrivateScannerPortalPage() {
           <button
             type="button"
             onClick={handleLockWorkspace}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md border border-zinc-700 bg-[#111824] text-zinc-200 text-xs font-semibold hover:bg-zinc-800 whitespace-nowrap shrink-0"
             title="Verrouiller le poste de scan"
           >
             <Lock className="w-3.5 h-3.5" />
@@ -471,7 +491,7 @@ export function PrivateScannerPortalPage() {
           <button
             type="button"
             onClick={() => void handleLogoutPrivate()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md text-xs font-semibold text-red-400 hover:bg-red-950/60 whitespace-nowrap shrink-0"
             aria-label="Fermer la session Scan"
           >
             <LogOut className="w-3.5 h-3.5" />
@@ -483,33 +503,33 @@ export function PrivateScannerPortalPage() {
       {/* Main Isolated Scanner & FOR-INS-004 Workspace OR Lock Overlay */}
       {screenLocked ? (
         <main className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-7 space-y-5">
+          <div className="max-w-md w-full bg-white dark:bg-[#111824] border border-zinc-200 dark:border-zinc-800 rounded-lg p-7 space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-md bg-orange-600 text-white flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-display font-bold text-base text-[#0F2A44] dark:text-white">
+                <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
                   Poste Scan verrouillé
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
                   {user.name} · {user.email}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Les fiches FOR-INS-004 restent sauvegardées dans {syncState.storageEngine}. Saisissez votre mot de passe pour reprendre la session.
             </p>
 
             {!syncState.online && (
-              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
+              <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
                 Mode hors ligne détecté : la vérification du mot de passe requiert une connexion serveur.
               </div>
             )}
 
             {unlockError && (
-              <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
+              <div className="p-3 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300">
                 {unlockError}
               </div>
             )}
@@ -524,7 +544,7 @@ export function PrivateScannerPortalPage() {
                   value={unlockPassword}
                   onChange={(e) => setUnlockPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full min-h-[44px] px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
                 />
               </div>
 
@@ -532,7 +552,7 @@ export function PrivateScannerPortalPage() {
                 <button
                   type="submit"
                   disabled={unlocking}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold disabled:opacity-50"
                 >
                   <Unlock className="w-3.5 h-3.5" />
                   <span>{unlocking ? 'Vérification…' : 'Déverrouiller'}</span>
@@ -540,7 +560,7 @@ export function PrivateScannerPortalPage() {
                 <button
                   type="button"
                   onClick={() => void handleLogoutPrivate()}
-                  className="px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                  className="min-h-[44px] px-3.5 py-2.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap"
                 >
                   Changer d’opérateur
                 </button>
@@ -549,7 +569,7 @@ export function PrivateScannerPortalPage() {
           </div>
         </main>
       ) : (
-        <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-6 lg:p-8">
           <InspectionScannerPage privateMode />
         </main>
       )}

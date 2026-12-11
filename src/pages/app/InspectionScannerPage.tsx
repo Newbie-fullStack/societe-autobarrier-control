@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BrowserMultiFormatReader } from '@zxing/browser';
-import { BarcodeFormat, DecodeHintType } from '@zxing/library';
+import type { BrowserMultiFormatOneDReader } from '@zxing/browser';
 import {
   Camera,
   CameraOff,
@@ -12,6 +11,7 @@ import {
   ImageUp,
   Keyboard,
   Lock,
+  Minus,
   Plus,
   RefreshCw,
   Save,
@@ -29,6 +29,11 @@ import {
   syncPendingAttendances,
   useNetworkSync,
 } from '../../lib/attendanceSync.ts';
+import {
+  createIndustrialBarcodeReader,
+  decodeCameraFrame,
+  decodeLabelPhoto,
+} from '../../lib/barcodeDecoder.ts';
 import { exportRowsToExcel } from '../../lib/exportUtils.ts';
 import {
   applyParsedBarcodeToDraft,
@@ -43,6 +48,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useFactoryFilter } from '../../context/FactoryFilterContext.tsx';
 import { useToast } from '../../context/ToastContext.tsx';
 import { BrandLogo } from '../../components/ui/BrandLogo.tsx';
+import { InstallScanAppButton } from '../../components/ui/InstallScanAppButton.tsx';
 import type {
   Employee,
   Factory,
@@ -231,9 +237,10 @@ export function InspectionScannerPage({
   const [draftNok, setDraftNok] = useState<number>(0);
   const [draftComments, setDraftComments] = useState('');
   const [saving, setSaving] = useState(false);
+  const [mobileTab, setMobileTab] = useState<'scan' | 'sheet'>('scan');
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const readerRef = useRef<BrowserMultiFormatOneDReader | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animTimerRef = useRef<number | null>(null);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
@@ -469,18 +476,7 @@ export function InspectionScannerPage({
 
   const getReader = () => {
     if (readerRef.current) return readerRef.current;
-    const hints = new Map<DecodeHintType, unknown>();
-    hints.set(DecodeHintType.TRY_HARDER, true);
-    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-      BarcodeFormat.CODE_128,
-      BarcodeFormat.CODE_39,
-      BarcodeFormat.EAN_13,
-      BarcodeFormat.EAN_8,
-      BarcodeFormat.ITF,
-      BarcodeFormat.QR_CODE,
-      BarcodeFormat.DATA_MATRIX,
-    ]);
-    const reader = new BrowserMultiFormatReader(hints);
+    const reader = createIndustrialBarcodeReader();
     readerRef.current = reader;
     return reader;
   };
@@ -557,16 +553,17 @@ export function InspectionScannerPage({
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         const reader = getReader();
+        let frameBusy = false;
 
-        const tick = () => {
+        const tick = async () => {
           if (!streamRef.current || !videoRef.current) return;
-          if (video.readyState >= 2 && video.videoWidth > 0 && ctx) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          if (!frameBusy && video.readyState >= 2 && video.videoWidth > 0 && ctx) {
+            frameBusy = true;
             try {
-              const result = reader.decodeFromCanvas(canvas);
-              const text = result.getText();
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const text = await decodeCameraFrame(canvas, reader);
               const now = Date.now();
               if (
                 text &&
@@ -575,14 +572,20 @@ export function InspectionScannerPage({
                 lastScanRef.current = { code: text, at: now };
                 processScannedCode(text);
               }
-            } catch {
-              // No barcode in current frame
+            } finally {
+              frameBusy = false;
             }
           }
-          animTimerRef.current = window.setTimeout(tick, 240);
+          if (streamRef.current && videoRef.current) {
+            animTimerRef.current = window.setTimeout(() => {
+              void tick();
+            }, 220);
+          }
         };
 
-        animTimerRef.current = window.setTimeout(tick, 350);
+        animTimerRef.current = window.setTimeout(() => {
+          void tick();
+        }, 320);
       }, 60);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Permission caméra refusée.';
@@ -593,7 +596,7 @@ export function InspectionScannerPage({
     }
   };
 
-  // Decode barcode(s) from uploaded or captured GALIA label photo (supports horizontal crop bands for multi-barcode labels like Images 1 & 2)
+  // Decode barcode(s) from uploaded or captured GALIA label photo (native detector + isolated 1D crop regions)
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -609,43 +612,9 @@ export function InspectionScannerPage({
         img.src = imgUrl;
       });
 
-      const foundCodes = new Set<string>();
+      const foundCodes = await decodeLabelPhoto(img, reader);
 
-      // Full image attempt
-      try {
-        const res = await reader.decodeFromImageElement(img);
-        if (res.getText()) foundCodes.add(res.getText());
-      } catch {
-        // Continue to band slices
-      }
-
-      // Slice into overlapping horizontal bands to capture multiple GALIA barcodes stacked vertically (Images 1 & 2)
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      if (ctx && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        const bands = [
-          { y: 0, h: 0.34 },
-          { y: 0.22, h: 0.34 },
-          { y: 0.45, h: 0.34 },
-          { y: 0.68, h: 0.32 },
-        ];
-        for (const band of bands) {
-          const sy = Math.floor(img.naturalHeight * band.y);
-          const sh = Math.max(40, Math.floor(img.naturalHeight * band.h));
-          canvas.width = img.naturalWidth;
-          canvas.height = sh;
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, sy, img.naturalWidth, sh, 0, 0, canvas.width, sh);
-          try {
-            const res = reader.decodeFromCanvas(canvas);
-            if (res.getText()) foundCodes.add(res.getText());
-          } catch {
-            // Band had no readable barcode
-          }
-        }
-      }
-
-      if (foundCodes.size === 0) {
+      if (foundCodes.length === 0) {
         showToast(
           'Aucun code-barres 1D net détecté sur cette photo. Rapprochez la caméra d’un seul code-barres ou saisissez le code manuellement.',
           'info',
@@ -654,7 +623,7 @@ export function InspectionScannerPage({
         for (const code of foundCodes) {
           processScannedCode(code, 'auto');
         }
-        showToast(`${foundCodes.size} code(s)-barres extrait(s) de l’étiquette.`);
+        showToast(`${foundCodes.length} code(s)-barres extrait(s) de l’étiquette.`);
       }
     } catch {
       showToast('Impossible de lire le fichier image.', 'error');
@@ -822,49 +791,59 @@ export function InspectionScannerPage({
     );
   };
 
+  const draftDenom =
+    draftOk + draftNok > 0 ? draftOk + draftNok : Math.max(0, draft.qtyTotal);
+  const draftConformityRate =
+    draftDenom > 0 ? Math.round((draftOk / draftDenom) * 1000) / 10 : 100;
+
   return (
-    <div className="space-y-6">
-      {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+    <div className="space-y-5">
+      {/* Étape 1 : Barre de Commande & Contexte Mission FOR-INS-004 */}
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
-              Scanner Code-barres & Traçabilité (FOR-INS-004)
-            </h1>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-orange-400">
+              Contrôle Qualité Terrain · FOR-INS-004
+            </span>
             {!privateMode && (
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold border rounded-md ${
-                  syncState.online
-                    ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                    : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                }`}
-              >
-                {syncState.online ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-                <span>
-                  {syncState.online ? 'En ligne' : 'Hors ligne'} · {syncState.storageEngine}
-                </span>
+              <span className="text-[11px] font-mono text-zinc-400">
+                ·{' '}
+                <span className={syncState.online ? 'text-emerald-400' : 'text-amber-400'}>
+                  {syncState.online ? 'En ligne' : 'Hors ligne'}
+                </span>{' '}
+                · {syncState.storageEngine}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Scan hors-ligne d’étiquettes industrielles GALIA / Odette (caméra, photo ou douchette USB) et stockage sur fiche journalière FOR-INS-004.
+          <h1 className="font-display text-lg sm:text-2xl font-bold tracking-tight text-white mt-0.5">
+            Poste de Scan GALIA & Fiche Traçabilité
+          </h1>
+          <p className="text-xs text-zinc-400 mt-1">
+            Capture optique ou douchette hors ligne d’étiquettes GALIA / Odette avec ID client variable et enregistrement direct sur fiche FOR-INS-004.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!privateMode && (
-            <Link
-              to="/scan"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-[#0F2A44] dark:text-orange-400 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Interface privée</span>
-            </Link>
+            <>
+              <InstallScanAppButton
+                variant="secondary"
+                label="App Mobile"
+                className="min-h-[40px]"
+              />
+              <Link
+                to="/scan"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-md border border-zinc-700 bg-[#111824] text-xs font-semibold text-zinc-100 hover:bg-zinc-800 whitespace-nowrap shrink-0"
+              >
+                <Lock className="w-3.5 h-3.5 text-orange-400" />
+                <span>Poste privé</span>
+              </Link>
+            </>
           )}
           <select
             value={activeSheet?.id || ''}
             onChange={(e) => setActiveSheetId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 max-w-[240px] truncate"
+            className="min-h-[40px] px-3 py-2 text-xs font-mono rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 max-w-[240px] truncate focus:outline-none focus:border-orange-500"
             aria-label="Sélectionner une fiche FOR-INS-004"
           >
             {visibleSheets.map((s) => (
@@ -877,7 +856,7 @@ export function InspectionScannerPage({
           <button
             type="button"
             onClick={() => void handleCreateNewSheet()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 text-xs font-semibold hover:bg-zinc-800 whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nouvelle fiche</span>
@@ -888,17 +867,17 @@ export function InspectionScannerPage({
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 text-xs font-semibold hover:bg-zinc-800 whitespace-nowrap shrink-0"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Excel</span>
               </button>
               <button
                 type="button"
                 onClick={() => exportForIns004Pdf(activeSheet)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-md border border-zinc-700 bg-[#111824] text-zinc-100 text-xs font-semibold hover:bg-zinc-800 whitespace-nowrap shrink-0"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText className="w-3.5 h-3.5 text-orange-400" />
                 <span>PDF FOR-INS-004</span>
               </button>
               <button
@@ -907,7 +886,7 @@ export function InspectionScannerPage({
                 onClick={() =>
                   void persistSheetUpdate({ ...activeSheet, status: 'validated' }, true)
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>
@@ -925,7 +904,7 @@ export function InspectionScannerPage({
 
       {/* Pending Offline Sync Banner */}
       {syncState.pendingInspections.length > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-200">
+        <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-900 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 shrink-0" />
             <span>
@@ -936,7 +915,7 @@ export function InspectionScannerPage({
             type="button"
             disabled={syncState.syncing}
             onClick={() => void syncPendingAttendances()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncState.syncing ? 'animate-spin' : ''}`} />
             <span>Synchroniser maintenant</span>
@@ -944,42 +923,121 @@ export function InspectionScannerPage({
         </div>
       )}
 
-      {/* Dual Panel: Left = Offline Scanner (Images 1 & 2) | Right = Draft Buffer */}
-      <div className={`grid grid-cols-1 ${embedded ? 'lg:grid-cols-12' : 'xl:grid-cols-12'} gap-6`}>
-        {/* Scanner Panel */}
-        <div className={`${embedded ? 'lg:col-span-6' : 'xl:col-span-5'} bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <ScanBarcode className="w-4 h-4 text-orange-500" />
-              <h2 className="font-display font-bold text-sm text-[#0F2A44] dark:text-white">
-                Lecteur Code-barres GALIA (Hors ligne)
+      {/* Logical 3-Step Sequence Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-200 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden text-xs">
+        <div className="bg-white dark:bg-[#111824] px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono font-bold text-orange-600 dark:text-orange-400">01</span>
+            <span className="font-semibold text-zinc-900 dark:text-white truncate">
+              Acquisition Code-barres
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap">
+            {cameraActive ? 'Caméra active' : 'Prêt'}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-[#111824] px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono font-bold text-orange-600 dark:text-orange-400">02</span>
+            <span className="font-semibold text-zinc-900 dark:text-white truncate">
+              Étiquette GALIA & Tri OK/NOK
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-zinc-500 whitespace-nowrap truncate">
+            {draft.productRef ? `ID ${draft.productRef}` : 'ID variable'}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-[#111824] px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="font-mono font-bold text-orange-600 dark:text-orange-400">03</span>
+            <span className="font-semibold text-zinc-900 dark:text-white truncate">
+              Fiche FOR-INS-004
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-zinc-500 tabular-nums whitespace-nowrap">
+            {activeSheet?.rows.length || 0} ligne(s) · {totals.rate}% OK
+          </span>
+        </div>
+      </div>
+
+      {/* Mobile / Tablet Ergonomic Switcher (< lg) */}
+      <div className="lg:hidden grid grid-cols-2 gap-1.5 p-1 bg-zinc-200/80 dark:bg-[#111824] border border-zinc-300 dark:border-zinc-800 rounded-lg">
+        <button
+          type="button"
+          onClick={() => setMobileTab('scan')}
+          className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+            mobileTab === 'scan'
+              ? 'bg-orange-600 text-white'
+              : 'text-zinc-700 dark:text-zinc-300'
+          }`}
+        >
+          1. Poste Scan & Tri
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab('sheet')}
+          className={`min-h-[44px] px-3 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+            mobileTab === 'sheet'
+              ? 'bg-orange-600 text-white'
+              : 'text-zinc-700 dark:text-zinc-300'
+          }`}
+        >
+          2. Fiche FOR-INS-004 ({activeSheet?.rows.length || 0})
+        </button>
+      </div>
+
+      {/* Étape 2 : Console Dual Acquisition (Gauche) + Étiquette GALIA Reconstruite & Tri (Droite) */}
+      <div
+        className={`${
+          mobileTab === 'scan' ? 'grid' : 'hidden lg:grid'
+        } grid-cols-1 ${embedded ? 'lg:grid-cols-12' : 'xl:grid-cols-12'} gap-5`}
+      >
+        {/* Left Console: Capture Optique & Douchette */}
+        <div
+          className={`${
+            embedded ? 'lg:col-span-5' : 'xl:col-span-5'
+          } bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col`}
+        >
+          <div className="bg-zinc-900 dark:bg-[#0B111A] text-white px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <ScanBarcode className="w-4 h-4 text-orange-500 shrink-0" />
+              <h2 className="font-display font-bold text-sm truncate">
+                01 · Acquisition Optique & Douchette
               </h2>
             </div>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 whitespace-nowrap">
+              1D GALIA / Odette
+            </span>
+          </div>
 
-            <div className="flex items-center gap-2">
+          <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col">
+            {/* Primary Touch Capture Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {cameraActive ? (
                 <button
                   type="button"
                   onClick={stopCamera}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  <CameraOff className="w-3.5 h-3.5" />
+                  <CameraOff className="w-4 h-4 shrink-0" />
                   <span>Arrêter caméra</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => void startCamera()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 hover:opacity-90 text-white text-xs font-semibold whitespace-nowrap"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>Scanner via caméra</span>
+                  <Camera className="w-4 h-4 shrink-0" />
+                  <span>Caméra Live</span>
                 </button>
               )}
 
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap">
-                <ImageUp className="w-3.5 h-3.5" />
-                <span>Photo étiquette</span>
+              <label className="min-h-[44px] inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-semibold cursor-pointer whitespace-nowrap">
+                <ImageUp className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+                <span>Photo Étiquette</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -989,121 +1047,132 @@ export function InspectionScannerPage({
                 />
               </label>
             </div>
-          </div>
 
-          {/* Scan Target Mode */}
-          <div>
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-              Champ cible du prochain scan :
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'auto', label: 'Auto GALIA' },
-                  { id: 'traceability', label: 'N° Lot (H)' },
-                  { id: 'product', label: 'ID Client / Produit (P)' },
-                  { id: 'qty', label: 'Quantité (Q)' },
-                  { id: 'supplier', label: 'Fournisseur (30S)' },
-                  { id: 'confirmation', label: 'Confirmation' },
-                ] as const
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setScanTarget(m.id)}
-                  className={`px-2.5 py-1 text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap ${
-                    scanTarget === m.id
-                      ? 'bg-[#0F2A44] dark:bg-orange-500 text-white border-[#0F2A44] dark:border-orange-500'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Live Camera Viewfinder */}
-          {cameraActive && (
-            <div className="space-y-2">
-              <div className="relative rounded-lg overflow-hidden bg-slate-950 border border-slate-800 aspect-video flex items-center justify-center">
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover"
-                />
-                <div className="pointer-events-none absolute inset-6 border-2 border-orange-500/80 rounded-lg">
-                  <div className="absolute inset-x-0 top-1/2 h-0.5 bg-orange-500/80" />
-                </div>
+            {/* Target Field Selector */}
+            <div>
+              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                Champ cible du prochain scan
               </div>
-              {devices.length > 1 && (
-                <select
-                  value={selectedDeviceId}
-                  onChange={(e) => {
-                    setSelectedDeviceId(e.target.value);
-                    void startCamera(e.target.value);
-                  }}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'auto', label: 'Auto GALIA' },
+                    { id: 'product', label: 'ID Client (P)' },
+                    { id: 'traceability', label: 'N° Lot (H)' },
+                    { id: 'qty', label: 'Quantité (Q)' },
+                    { id: 'supplier', label: 'Fournisseur (30S)' },
+                    { id: 'confirmation', label: 'Confirmation' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setScanTarget(m.id)}
+                    className={`min-h-[38px] px-2.5 py-1.5 text-[11px] font-semibold rounded-md border transition-colors whitespace-nowrap ${
+                      scanTarget === m.id
+                        ? 'bg-zinc-900 dark:bg-orange-600 text-white border-zinc-900 dark:border-orange-600'
+                        : 'border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Live Camera Viewfinder or Optical Ready Reticle */}
+            {cameraActive ? (
+              <div className="space-y-2">
+                <div className="relative rounded-md overflow-hidden bg-[#070B10] border border-zinc-800 aspect-video flex items-center justify-center">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-6 border border-orange-500/80 rounded">
+                    <div className="absolute inset-x-0 top-1/2 h-0.5 bg-orange-500" />
+                  </div>
+                </div>
+                {devices.length > 1 && (
+                  <select
+                    value={selectedDeviceId}
+                    onChange={(e) => {
+                      setSelectedDeviceId(e.target.value);
+                      void startCamera(e.target.value);
+                    }}
+                    className="w-full min-h-[40px] px-3 py-1.5 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                  >
+                    {devices.map((d, idx) => (
+                      <option key={d.deviceId || idx} value={d.deviceId}>
+                        {d.label || `Caméra ${idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-md bg-[#070B10] border border-dashed border-zinc-700 px-4 py-5 text-center space-y-1.5">
+                <ScanBarcode className="w-6 h-6 text-zinc-500 mx-auto" />
+                <div className="text-xs font-medium text-zinc-200">
+                  Viseur optique prêt (Caméra ou Photo GALIA)
+                </div>
+                <p className="text-[11px] text-zinc-400">
+                  Activez la caméra ou prenez une photo de l’étiquette : le lecteur extrait P, Q, H, 30S et N° confirmation hors ligne.
+                </p>
+              </div>
+            )}
+
+            {cameraError && (
+              <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
+                {cameraError}
+              </div>
+            )}
+
+            {/* USB / Bluetooth Handheld Scanner or Manual Entry */}
+            <form onSubmit={handleManualSubmit} className="space-y-2 mt-auto pt-2 border-t border-zinc-100 dark:border-zinc-800">
+              <label className="flex items-center gap-1.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                <Keyboard className="w-3.5 h-3.5 text-zinc-400" />
+                <span>Douchette USB / Bluetooth ou saisie code-barres</span>
+              </label>
+              <div className="flex gap-2">
+                <input
+                  ref={scannerInputRef}
+                  type="text"
+                  value={manualInput}
+                  onChange={(e) => setManualInput(e.target.value)}
+                  placeholder="Ex: P<ID client>, H<N° lot>, Q40, 30S<Fournisseur>…"
+                  className="flex-1 min-h-[44px] px-3 py-2 text-xs font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-4 py-2 rounded-md bg-zinc-900 dark:bg-orange-600 hover:opacity-90 text-white text-xs font-semibold whitespace-nowrap"
                 >
-                  {devices.map((d, idx) => (
-                    <option key={d.deviceId || idx} value={d.deviceId}>
-                      {d.label || `Caméra ${idx + 1}`}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          )}
+                  Lire
+                </button>
+              </div>
+            </form>
 
-          {cameraError && (
-            <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
-              {cameraError}
-            </div>
-          )}
-
-          {/* USB / Bluetooth Handheld Scanner or Manual Entry */}
-          <form onSubmit={handleManualSubmit} className="space-y-2">
-            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              <Keyboard className="w-3.5 h-3.5 text-slate-400" />
-              <span>Douchette USB / Bluetooth ou saisie code-barres (P, Q, H, 30S…)</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                ref={scannerInputRef}
-                type="text"
-                value={manualInput}
-                onChange={(e) => setManualInput(e.target.value)}
-                placeholder="Ex: P<ID client>, H<N° lot>, Q40, 30S<Fournisseur>…"
-                className="flex-1 px-3 py-2 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
-              />
-              <button
-                type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap"
-              >
-                Lire
-              </button>
-            </div>
-          </form>
-
-          {lastScannedFeedback && (
-            <div className="px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2 font-mono">
-              <Check className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{lastScannedFeedback}</span>
-            </div>
-          )}
+            {lastScannedFeedback && (
+              <div className="px-3 py-2 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2 font-mono">
+                <Check className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{lastScannedFeedback}</span>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Parsed Label Buffer -> Add Row to FOR-INS-004 */}
-        <div className={`${embedded ? 'lg:col-span-6' : 'xl:col-span-7'} bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+        {/* Right Console: Étiquette GALIA Reconstruite & Contrôle Tri Tactile */}
+        <div
+          className={`${
+            embedded ? 'lg:col-span-7' : 'xl:col-span-7'
+          } bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col`}
+        >
+          <div className="bg-zinc-900 dark:bg-[#0B111A] text-white px-4 py-3 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display font-bold text-sm text-[#0F2A44] dark:text-white">
-                Données étiquette capturées (prêt à enregistrer)
+              <h2 className="font-display font-bold text-sm">
+                02 · Étiquette GALIA Reconstruite & Contrôle Tri OK / NOK
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Scannez successivement ID Client / N° produit (P), Quantité (Q), N° lot (H) et Réf. fournisseur (30S) puis ajoutez à la fiche.
-              </p>
             </div>
             <button
               type="button"
@@ -1113,249 +1182,382 @@ export function InspectionScannerPage({
                 setDraftNok(0);
                 setDraftComments('');
               }}
-              className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              className="text-[11px] font-mono text-zinc-400 hover:text-white underline-offset-2 hover:underline"
             >
               Vider le tampon
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Inspecteur (Nom / Matricule)
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  list="inspection-employees-list"
-                  value={inspectorName}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setInspectorName(val);
-                    const hit = employees.find(
-                      (emp) => `${emp.firstName} ${emp.lastName}` === val || emp.matricule === val,
-                    );
-                    if (hit) {
-                      setInspectorName(`${hit.firstName} ${hit.lastName}`);
-                      setInspectorMatricule(hit.matricule);
-                    }
-                  }}
-                  placeholder="Nom inspecteur"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                />
-                <input
-                  type="text"
-                  value={inspectorMatricule}
-                  onChange={(e) => setInspectorMatricule(e.target.value)}
-                  placeholder="Mat."
-                  className="w-24 px-2 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-                />
+          <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col justify-between">
+            <div className="space-y-4">
+              {/* Sub-block A: Variable Client ID (P), Product Designation & Inspector */}
+              <div className="p-3.5 rounded-md bg-zinc-50 dark:bg-[#090D14] border border-zinc-200 dark:border-zinc-800 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-orange-600 dark:text-orange-400 font-semibold">
+                    A · Identification Produit Variable & Inspecteur
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-400">
+                    Code (P) dynamique
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                      ID Client / N° Produit (P)
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.productRef}
+                      onChange={(e) => {
+                        const ref = e.target.value;
+                        const hint = lookupProductDesignation(ref, customCatalog);
+                        const prevRefUpper = draft.productRef.trim().toUpperCase();
+                        const prevDesUpper = draft.productDesignation.trim().toUpperCase();
+                        const belongedToPrevRef =
+                          !prevDesUpper ||
+                          (prevRefUpper.length > 0 && prevDesUpper.startsWith(prevRefUpper));
+                        setDraft({
+                          ...draft,
+                          productRef: ref,
+                          productDesignation:
+                            hint || (belongedToPrevRef ? ref : draft.productDesignation),
+                        });
+                      }}
+                      placeholder="ID client variable"
+                      className="w-full min-h-[42px] px-2.5 py-2 font-mono font-bold rounded-md border border-orange-300 dark:border-orange-900/70 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-8">
+                    <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                      Désignation Produit
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.productDesignation}
+                      onChange={(e) => setDraft({ ...draft, productDesignation: e.target.value })}
+                      placeholder="Désignation (auto selon scan P ou saisie libre)"
+                      className="w-full min-h-[42px] px-2.5 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-12">
+                    <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                      Inspecteur (Nom / Matricule)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        list="inspection-employees-list"
+                        value={inspectorName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setInspectorName(val);
+                          const hit = employees.find(
+                            (emp) => `${emp.firstName} ${emp.lastName}` === val || emp.matricule === val,
+                          );
+                          if (hit) {
+                            setInspectorName(`${hit.firstName} ${hit.lastName}`);
+                            setInspectorMatricule(hit.matricule);
+                          }
+                        }}
+                        placeholder="Nom inspecteur"
+                        className="flex-1 min-h-[40px] px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
+                      />
+                      <input
+                        type="text"
+                        value={inspectorMatricule}
+                        onChange={(e) => setInspectorMatricule(e.target.value)}
+                        placeholder="Mat."
+                        className="w-28 min-h-[40px] px-2.5 py-1.5 font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
+                      />
+                    </div>
+                    <datalist id="inspection-employees-list">
+                      {employees.map((emp) => (
+                        <option key={emp.id} value={`${emp.firstName} ${emp.lastName}`}>
+                          {emp.matricule}
+                        </option>
+                      ))}
+                    </datalist>
+                  </div>
+                </div>
               </div>
-              <datalist id="inspection-employees-list">
-                {employees.map((emp) => (
-                  <option key={emp.id} value={`${emp.firstName} ${emp.lastName}`}>
-                    {emp.matricule}
-                  </option>
-                ))}
-              </datalist>
+
+              {/* Sub-block B: Traçabilité Lot, Date, Fournisseur (30S), Confirmation / OF */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                    N° Lot / Série (H)
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.traceabilityNumber}
+                    onChange={(e) => setDraft({ ...draft, traceabilityNumber: e.target.value })}
+                    placeholder="Ex: 52791507208"
+                    className="w-full min-h-[40px] px-2.5 py-1.5 font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                    Date Lot
+                  </label>
+                  <input
+                    type="date"
+                    value={draft.lotDate}
+                    onChange={(e) => setDraft({ ...draft, lotDate: e.target.value })}
+                    className="w-full min-h-[40px] px-2.5 py-1.5 font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                    Fournisseur (30S)
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.supplierRef}
+                    onChange={(e) => setDraft({ ...draft, supplierRef: e.target.value })}
+                    placeholder="Ex: 2949991"
+                    className="w-full min-h-[40px] px-2.5 py-1.5 font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                    Confirmation / OF
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.confirmationNumber}
+                    onChange={(e) => setDraft({ ...draft, confirmationNumber: e.target.value })}
+                    placeholder="Ex: 11248290"
+                    className="w-full min-h-[40px] px-2.5 py-1.5 font-mono rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              </div>
+
+              {/* Sub-block C: Tactile Tri OK / NOK Stepper Controls */}
+              <div className="p-3.5 rounded-md bg-zinc-50 dark:bg-[#090D14] border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 font-semibold">
+                    C · Comptage Contrôle Tri (Steppers Tactiles)
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 tabular-nums">
+                    Conformité lot :{' '}
+                    <span className={draftNok > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-emerald-600 dark:text-emerald-400'}>
+                      {draftConformityRate}%
+                    </span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Qté Triée (Q) */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                      Qté Triée (Q)
+                    </label>
+                    <div className="flex items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const total = Math.max(0, draft.qtyTotal - 1);
+                          setDraft({ ...draft, qtyTotal: total });
+                          setDraftOk(Math.max(0, total - draftNok));
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-s-md border border-e-0 border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        aria-label="Diminuer quantité triée"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        value={draft.qtyTotal}
+                        onChange={(e) => {
+                          const total = Math.max(0, Number(e.target.value));
+                          setDraft({ ...draft, qtyTotal: total });
+                          setDraftOk(Math.max(0, total - draftNok));
+                        }}
+                        className="w-full min-h-[44px] px-2 text-center font-mono font-bold tabular-nums border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const total = draft.qtyTotal + 1;
+                          setDraft({ ...draft, qtyTotal: total });
+                          setDraftOk(Math.max(0, total - draftNok));
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-e-md border border-s-0 border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        aria-label="Augmenter quantité triée"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Qté OK */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
+                      Qté OK
+                    </label>
+                    <div className="flex items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const okVal = Math.max(0, draftOk - 1);
+                          setDraftOk(okVal);
+                          setDraft((prev) => ({
+                            ...prev,
+                            qtyTotal: Math.max(prev.qtyTotal, okVal + draftNok),
+                          }));
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-s-md border border-e-0 border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                        aria-label="Diminuer quantité OK"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        value={draftOk}
+                        onChange={(e) => {
+                          const okVal = Math.max(0, Number(e.target.value));
+                          setDraftOk(okVal);
+                          setDraft((prev) => ({
+                            ...prev,
+                            qtyTotal: Math.max(prev.qtyTotal, okVal + draftNok),
+                          }));
+                        }}
+                        className="w-full min-h-[44px] px-2 text-center font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const okVal = draftOk + 1;
+                          setDraftOk(okVal);
+                          setDraft((prev) => ({
+                            ...prev,
+                            qtyTotal: Math.max(prev.qtyTotal, okVal + draftNok),
+                          }));
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-e-md border border-s-0 border-emerald-300 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                        aria-label="Augmenter quantité OK"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Qté NOK */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-red-700 dark:text-red-400 mb-1">
+                      Qté NOK
+                    </label>
+                    <div className="flex items-stretch">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nokVal = Math.max(0, draftNok - 1);
+                          setDraftNok(nokVal);
+                          if (draft.qtyTotal >= nokVal) {
+                            setDraftOk(draft.qtyTotal - nokVal);
+                          }
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-s-md border border-e-0 border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
+                        aria-label="Diminuer quantité NOK"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        value={draftNok}
+                        onChange={(e) => {
+                          const nokVal = Math.max(0, Number(e.target.value));
+                          setDraftNok(nokVal);
+                          if (draft.qtyTotal >= nokVal) {
+                            setDraftOk(draft.qtyTotal - nokVal);
+                          } else {
+                            setDraft((prev) => ({ ...prev, qtyTotal: draftOk + nokVal }));
+                          }
+                        }}
+                        className="w-full min-h-[44px] px-2 text-center font-mono font-bold tabular-nums text-red-700 dark:text-red-400 border border-red-300 dark:border-red-900 bg-red-50/40 dark:bg-red-950/20 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nokVal = draftNok + 1;
+                          setDraftNok(nokVal);
+                          if (draft.qtyTotal >= nokVal) {
+                            setDraftOk(draft.qtyTotal - nokVal);
+                          } else {
+                            setDraft((prev) => ({ ...prev, qtyTotal: draftOk + nokVal }));
+                          }
+                        }}
+                        className="min-h-[44px] min-w-[40px] flex items-center justify-center rounded-e-md border border-s-0 border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40"
+                        aria-label="Augmenter quantité NOK"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-500 mb-1">
+                    Commentaires tri / défauts
+                  </label>
+                  <input
+                    type="text"
+                    value={draftComments}
+                    onChange={(e) => setDraftComments(e.target.value)}
+                    placeholder="RAS / Nature défaut…"
+                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                N° Traçabilité / Lot (H)
-              </label>
-              <input
-                type="text"
-                value={draft.traceabilityNumber}
-                onChange={(e) => setDraft({ ...draft, traceabilityNumber: e.target.value })}
-                placeholder="Ex: 52791507208"
-                className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="text-[11px] text-zinc-500 font-mono truncate max-w-full sm:max-w-[55%]">
+                {draft.scannedBarcodes.length > 0
+                  ? `Codes lus : ${draft.scannedBarcodes.join(' · ')}`
+                  : 'En attente de lecture code-barres…'}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleAddDraftRowToSheet()}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Enregistrer la ligne sur FOR-INS-004</span>
+              </button>
             </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Date Lot
-              </label>
-              <input
-                type="date"
-                value={draft.lotDate}
-                onChange={(e) => setDraft({ ...draft, lotDate: e.target.value })}
-                className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                ID Client / N° Produit (P)
-              </label>
-              <input
-                type="text"
-                value={draft.productRef}
-                onChange={(e) => {
-                  const ref = e.target.value;
-                  const hint = lookupProductDesignation(ref, customCatalog);
-                  const prevRefUpper = draft.productRef.trim().toUpperCase();
-                  const prevDesUpper = draft.productDesignation.trim().toUpperCase();
-                  const belongedToPrevRef =
-                    !prevDesUpper ||
-                    (prevRefUpper.length > 0 && prevDesUpper.startsWith(prevRefUpper));
-                  setDraft({
-                    ...draft,
-                    productRef: ref,
-                    productDesignation:
-                      hint || (belongedToPrevRef ? ref : draft.productDesignation),
-                  });
-                }}
-                placeholder="Scanner ou saisir ID client variable"
-                className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Désignation Produit
-              </label>
-              <input
-                type="text"
-                value={draft.productDesignation}
-                onChange={(e) => setDraft({ ...draft, productDesignation: e.target.value })}
-                placeholder="Désignation (auto selon scan P ou saisie libre)"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Qté Triée / Contrôlée (Q)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={draft.qtyTotal}
-                onChange={(e) => {
-                  const total = Math.max(0, Number(e.target.value));
-                  setDraft({ ...draft, qtyTotal: total });
-                  setDraftOk(Math.max(0, total - draftNok));
-                }}
-                className="w-full px-2.5 py-1.5 font-mono tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mb-1">
-                Qté OK
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={draftOk}
-                onChange={(e) => {
-                  const okVal = Math.max(0, Number(e.target.value));
-                  setDraftOk(okVal);
-                  setDraft((prev) => ({
-                    ...prev,
-                    qtyTotal: Math.max(prev.qtyTotal, okVal + draftNok),
-                  }));
-                }}
-                className="w-full px-2.5 py-1.5 font-mono tabular-nums rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/30"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-red-700 dark:text-red-400 mb-1">
-                Qté NOK
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={draftNok}
-                onChange={(e) => {
-                  const nokVal = Math.max(0, Number(e.target.value));
-                  setDraftNok(nokVal);
-                  if (draft.qtyTotal >= nokVal) {
-                    setDraftOk(draft.qtyTotal - nokVal);
-                  } else {
-                    setDraft((prev) => ({ ...prev, qtyTotal: draftOk + nokVal }));
-                  }
-                }}
-                className="w-full px-2.5 py-1.5 font-mono tabular-nums rounded-lg border border-red-200 dark:border-red-900 bg-red-50/40 dark:bg-red-950/30"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Réf. Fournisseur (30S)
-              </label>
-              <input
-                type="text"
-                value={draft.supplierRef}
-                onChange={(e) => setDraft({ ...draft, supplierRef: e.target.value })}
-                placeholder="Ex: 2949991"
-                className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                N° Confirmation / OF
-              </label>
-              <input
-                type="text"
-                value={draft.confirmationNumber}
-                onChange={(e) => setDraft({ ...draft, confirmationNumber: e.target.value })}
-                placeholder="Ex: 11248290"
-                className="w-full px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                Commentaires tri / défauts
-              </label>
-              <input
-                type="text"
-                value={draftComments}
-                onChange={(e) => setDraftComments(e.target.value)}
-                placeholder="RAS / Nature défaut…"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="text-[11px] text-slate-500 font-mono truncate">
-              {draft.scannedBarcodes.length > 0
-                ? `Codes lus : ${draft.scannedBarcodes.join(' · ')}`
-                : 'En attente de lecture code-barres…'}
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleAddDraftRowToSheet()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Ajouter à la fiche FOR-INS-004</span>
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Official FOR-INS-004 Traceability Form (Image 3 layout) */}
+      {/* Étape 3 : Fiche Officielle FOR-INS-004 (Format Traçabilité Mission) */}
       {activeSheet && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div
+          className={`${
+            mobileTab === 'sheet' ? 'block' : 'hidden lg:block'
+          } bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden`}
+        >
           {/* Document Header Banner */}
-          <div className="bg-[#0F2A44] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-[#0B111A] text-white px-5 py-3.5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="bg-white rounded-md px-2 py-1">
+              <div className="bg-white rounded px-2 py-1">
                 <BrandLogo className="h-6 w-auto" />
               </div>
               <div>
                 <div className="font-display font-bold text-sm tracking-wide">
                   AUTOBARRIER — FICHE DE TRAÇABILITÉ MISSION
                 </div>
-                <div className="text-[11px] text-slate-300">
-                  Document : FOR-INS-004 - Suivi journalier des opérations de tri / contrôle
+                <div className="text-[11px] font-mono text-zinc-400">
+                  Document : FOR-INS-004 · Suivi journalier des opérations de tri / contrôle
                 </div>
               </div>
             </div>
@@ -1364,22 +1566,22 @@ export function InspectionScannerPage({
               <div>
                 Trié : <strong>{totals.sorted}</strong>
               </div>
-              <div className="text-emerald-300">
+              <div className="text-emerald-400">
                 OK : <strong>{totals.ok}</strong>
               </div>
-              <div className="text-red-300">
+              <div className="text-red-400">
                 NOK : <strong>{totals.nok}</strong>
               </div>
-              <div className="text-orange-300">
+              <div className="text-orange-400">
                 Conformité : <strong>{totals.rate}%</strong>
               </div>
             </div>
           </div>
 
-          {/* 4-Column Sheet Header Metadata (Image 3) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 border-b border-slate-200 dark:border-slate-800 text-xs">
-            <div className="md:col-span-2 border-b md:border-b-0 md:border-e border-slate-200 dark:border-slate-800">
-              <div className="bg-slate-800 text-white px-3 py-1.5 font-semibold text-[11px]">
+          {/* 4-Column Sheet Header Metadata */}
+          <div className="grid grid-cols-1 md:grid-cols-12 border-b border-zinc-200 dark:border-zinc-800 text-xs">
+            <div className="md:col-span-2 border-b md:border-b-0 md:border-e border-zinc-200 dark:border-zinc-800">
+              <div className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-200 px-3 py-1.5 font-mono font-semibold text-[10px] uppercase tracking-wider">
                 DATE
               </div>
               <div className="p-2">
@@ -1394,8 +1596,8 @@ export function InspectionScannerPage({
               </div>
             </div>
 
-            <div className="md:col-span-2 border-b md:border-b-0 md:border-e border-slate-200 dark:border-slate-800">
-              <div className="bg-slate-800 text-white px-3 py-1.5 font-semibold text-[11px]">
+            <div className="md:col-span-2 border-b md:border-b-0 md:border-e border-zinc-200 dark:border-zinc-800">
+              <div className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-200 px-3 py-1.5 font-mono font-semibold text-[10px] uppercase tracking-wider">
                 SHIFT
               </div>
               <div className="p-2 flex items-center gap-3">
@@ -1407,7 +1609,7 @@ export function InspectionScannerPage({
                       onChange={() =>
                         void persistSheetUpdate({ ...activeSheet, shift: sh }, false)
                       }
-                      className="rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                      className="rounded border-zinc-300 text-orange-600 focus:ring-orange-500"
                     />
                     <span>{sh}</span>
                   </label>
@@ -1415,8 +1617,8 @@ export function InspectionScannerPage({
               </div>
             </div>
 
-            <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-slate-200 dark:border-slate-800">
-              <div className="bg-slate-800 text-white px-3 py-1.5 font-semibold text-[11px]">
+            <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-zinc-200 dark:border-zinc-800">
+              <div className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-200 px-3 py-1.5 font-mono font-semibold text-[10px] uppercase tracking-wider">
                 CLIENT / MISSION
               </div>
               <div className="p-2 flex items-center gap-2">
@@ -1434,7 +1636,7 @@ export function InspectionScannerPage({
                         false,
                       );
                     }}
-                    className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 max-w-[130px]"
+                    className="px-2 py-1 text-[11px] rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] max-w-[130px]"
                   >
                     <option value="">Site client…</option>
                     {factories.map((f) => (
@@ -1457,7 +1659,7 @@ export function InspectionScannerPage({
             </div>
 
             <div className="md:col-span-4">
-              <div className="bg-slate-800 text-white px-3 py-1.5 font-semibold text-[11px]">
+              <div className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-200 px-3 py-1.5 font-mono font-semibold text-[10px] uppercase tracking-wider">
                 PRODUIT / RÉFÉRENCE
               </div>
               <div className="p-2">
@@ -1477,10 +1679,10 @@ export function InspectionScannerPage({
             </div>
           </div>
 
-          {/* Traceability Table Rows matching Image 3 columns */}
+          {/* Traceability Table Rows */}
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-800 text-white text-[11px]">
+              <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[10px] uppercase tracking-wider font-mono border-b border-zinc-800">
                 <tr>
                   <th className="text-center px-2.5 py-2.5 font-semibold w-10">N°</th>
                   <th className="text-start px-3 py-2.5 font-semibold min-w-[170px]">
@@ -1504,10 +1706,10 @@ export function InspectionScannerPage({
                   <th className="w-10 px-2 py-2.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {activeSheet.rows.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={10} className="px-4 py-10 text-center text-zinc-500">
                       Aucune ligne saisie sur cette fiche FOR-INS-004. Scannez un code-barres ci-dessus ou ajoutez une ligne manuellement.
                     </td>
                   </tr>
@@ -1515,9 +1717,9 @@ export function InspectionScannerPage({
                   activeSheet.rows.map((r, idx) => (
                     <tr
                       key={r.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                      className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
                     >
-                      <td className="px-2.5 py-2 text-center font-mono font-bold tabular-nums text-slate-500">
+                      <td className="px-2.5 py-2 text-center font-mono font-bold tabular-nums text-zinc-500">
                         {idx + 1}
                       </td>
                       <td className="px-3 py-1.5">
@@ -1534,7 +1736,7 @@ export function InspectionScannerPage({
                               inspectorMatricule: '',
                             })
                           }
-                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1542,7 +1744,7 @@ export function InspectionScannerPage({
                           type="date"
                           value={r.lotDate}
                           onChange={(e) => handleUpdateSheetRow(r.id, { lotDate: e.target.value })}
-                          className="w-full px-1.5 py-1 font-mono tabular-nums rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 font-mono tabular-nums rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1552,7 +1754,7 @@ export function InspectionScannerPage({
                           onChange={(e) =>
                             handleUpdateSheetRow(r.id, { traceabilityNumber: e.target.value })
                           }
-                          className="w-full px-1.5 py-1 font-mono font-semibold rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 font-mono font-semibold rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1562,7 +1764,7 @@ export function InspectionScannerPage({
                           onChange={(e) =>
                             handleUpdateSheetRow(r.id, { productDesignation: e.target.value })
                           }
-                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1573,7 +1775,7 @@ export function InspectionScannerPage({
                           onChange={(e) =>
                             handleUpdateSheetRow(r.id, { qtySorted: Number(e.target.value) })
                           }
-                          className="w-full px-1.5 py-1 text-end font-mono tabular-nums rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 text-end font-mono tabular-nums rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1584,7 +1786,7 @@ export function InspectionScannerPage({
                           onChange={(e) =>
                             handleUpdateSheetRow(r.id, { qtyOk: Number(e.target.value) })
                           }
-                          className="w-full px-1.5 py-1 text-end font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 text-end font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-3 py-1.5">
@@ -1595,10 +1797,10 @@ export function InspectionScannerPage({
                           onChange={(e) =>
                             handleUpdateSheetRow(r.id, { qtyNok: Number(e.target.value) })
                           }
-                          className={`w-full px-1.5 py-1 text-end font-mono tabular-nums font-semibold rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none ${
+                          className={`w-full px-1.5 py-1 text-end font-mono tabular-nums font-semibold rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none ${
                             r.qtyNok > 0
                               ? 'text-red-600 dark:text-red-400'
-                              : 'text-slate-500 dark:text-slate-400'
+                              : 'text-zinc-500 dark:text-zinc-400'
                           }`}
                         />
                       </td>
@@ -1607,14 +1809,14 @@ export function InspectionScannerPage({
                           type="text"
                           value={r.comments}
                           onChange={(e) => handleUpdateSheetRow(r.id, { comments: e.target.value })}
-                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-orange-500 bg-transparent focus:outline-none"
+                          className="w-full px-1.5 py-1 rounded border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 focus:border-orange-500 bg-transparent focus:outline-none"
                         />
                       </td>
                       <td className="px-2 py-1.5 text-center">
                         <button
                           type="button"
                           onClick={() => handleDeleteRow(r.id)}
-                          className="p-1 text-slate-400 hover:text-red-600"
+                          className="p-1.5 text-zinc-400 hover:text-red-600"
                           aria-label={`Supprimer ligne ${idx + 1}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1627,13 +1829,13 @@ export function InspectionScannerPage({
             </table>
           </div>
 
-          {/* Sheet Footer matching Image 3 */}
-          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500">
+          {/* Sheet Footer */}
+          <div className="px-4 py-3 bg-zinc-50 dark:bg-[#090D14] border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-500">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={handleAddBlankRow}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824] text-zinc-700 dark:text-zinc-200 font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <Plus className="w-3 h-3" />
                 <span>Ajouter ligne vide</span>

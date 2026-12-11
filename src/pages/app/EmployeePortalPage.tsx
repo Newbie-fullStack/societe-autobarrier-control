@@ -24,6 +24,7 @@ import { useNetworkSync } from '../../lib/attendanceSync.ts';
 import { idbGetCache, idbSetCache } from '../../lib/offlineDb.ts';
 import { StatusText } from '../../components/ui/StatusText.tsx';
 import { BrandLogo } from '../../components/ui/BrandLogo.tsx';
+import { InstallScanAppButton } from '../../components/ui/InstallScanAppButton.tsx';
 import { InspectionScannerPage } from './InspectionScannerPage.tsx';
 import type { Employee, Evaluation, LeaveRequest } from '../../shared/types.ts';
 
@@ -153,24 +154,27 @@ export function EmployeePortalPage() {
   const totalOvertime = attendances.reduce((s, a) => s + a.overtimeHours, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#090D14] text-zinc-900 dark:text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-30 h-16 bg-[#0B111A] text-white border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <Link to="/" className="flex items-center shrink-0" aria-label="AutoBarrier Accueil">
-            <BrandLogo className="h-8 w-auto" />
+            <div className="bg-white rounded-md px-2 py-1">
+              <BrandLogo className="h-6 w-auto" />
+            </div>
           </Link>
-          <span className="text-slate-300 dark:text-slate-700">/</span>
-          <span className="text-sm font-medium text-slate-600 dark:text-slate-300 truncate">
+          <span className="text-zinc-600" aria-hidden="true">/</span>
+          <span className="text-xs sm:text-sm font-medium text-zinc-200 truncate">
             Espace Salarié
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <InstallScanAppButton variant="secondary" label="Télécharger App Scan" />
           <div
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold whitespace-nowrap ${
               syncState.online
-                ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                : 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                ? 'border-emerald-800 bg-emerald-950/50 text-emerald-300'
+                : 'border-amber-800 bg-amber-950/50 text-amber-300'
             }`}
           >
             {syncState.online ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
@@ -179,7 +183,7 @@ export function EmployeePortalPage() {
             </span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+          <div className="hidden sm:flex items-center gap-1 bg-zinc-900 border border-zinc-800 p-1 rounded-md">
             {(['fr', 'ar', 'en'] as const).map((code) => (
               <button
                 key={code}
@@ -187,8 +191,8 @@ export function EmployeePortalPage() {
                 onClick={() => setLang(code)}
                 className={`px-2 py-1 text-xs font-semibold rounded ${
                   lang === code
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-500'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {code.toUpperCase()}
@@ -199,7 +203,7 @@ export function EmployeePortalPage() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700"
+            className="p-2 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-zinc-500"
             aria-label="Thème"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -208,7 +212,7 @@ export function EmployeePortalPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold text-red-400 hover:bg-red-950/40"
           >
             <LogOut className="w-4 h-4" />
             <span className="hidden sm:inline">{t('common.logout')}</span>
@@ -218,16 +222,16 @@ export function EmployeePortalPage() {
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Employee Header Card */}
-        <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[#0F2A44] dark:bg-orange-500 text-white font-display font-bold flex items-center justify-center text-base">
+            <div className="w-12 h-12 rounded-lg bg-[#0B111A] dark:bg-orange-600 text-white font-display font-bold flex items-center justify-center text-base">
               {user?.avatarInitials || 'AB'}
             </div>
             <div>
-              <h1 className="font-display text-xl font-bold text-[#0F2A44] dark:text-white">
+              <h1 className="font-display text-xl font-bold text-zinc-950 dark:text-white">
                 {profile ? `${profile.firstName} ${profile.lastName}` : user?.name}
               </h1>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                 <span className="font-mono">{profile?.matricule || '—'}</span>
                 <span className="mx-1.5">·</span>
                 <span>{profile?.positionTitle || 'Opérateur Industriel'}</span>
@@ -239,14 +243,14 @@ export function EmployeePortalPage() {
 
           <div className="flex items-center gap-6">
             <div>
-              <div className="text-[11px] text-slate-500">Solde congés</div>
-              <div className="font-display font-bold text-lg text-[#0F2A44] dark:text-white tabular-nums">
+              <div className="text-[11px] text-zinc-500">Solde congés</div>
+              <div className="font-mono font-bold text-lg text-zinc-950 dark:text-white tabular-nums">
                 {profile?.leaveBalanceDays ?? 0} j
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-slate-500">Heures cumulées</div>
-              <div className="font-display font-bold text-lg text-orange-600 dark:text-orange-400 tabular-nums">
+              <div className="text-[11px] text-zinc-500">Heures cumulées</div>
+              <div className="font-mono font-bold text-lg text-orange-600 dark:text-orange-400 tabular-nums">
                 {totalNormal + totalOvertime} h
               </div>
             </div>
@@ -254,7 +258,7 @@ export function EmployeePortalPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900 rounded-xl overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-zinc-200/80 dark:bg-[#111824] border border-zinc-300 dark:border-zinc-800 rounded-lg overflow-x-auto">
           {[
             { id: 'profile', label: t('emp.myProfile'), icon: User },
             { id: 'scanner', label: t('emp.scanner'), icon: ScanBarcode },
@@ -266,10 +270,10 @@ export function EmployeePortalPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id as typeof tab)}
-              className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+              className={`flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 tab === item.id
-                  ? 'bg-white dark:bg-slate-800 text-[#0F2A44] dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  ? 'bg-[#0B111A] dark:bg-orange-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               <item.icon className="w-4 h-4 shrink-0" />
@@ -279,74 +283,74 @@ export function EmployeePortalPage() {
         </div>
 
         {loading ? (
-          <div className="h-64 rounded-xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+          <div className="h-64 rounded-lg bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
         ) : (
           <>
             {tab === 'scanner' && <InspectionScannerPage embedded />}
 
             {tab === 'profile' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
-                    <CalendarClock className="w-4 h-4 text-orange-500" />
+                    <CalendarClock className="w-4 h-4 text-orange-600" />
                     <span>Mission & Planning Actuel</span>
                   </div>
                   {activeAssignment ? (
                     <div className="space-y-3 text-sm">
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Usine d’affectation</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Usine d’affectation</span>
                         <span className="font-semibold">{activeAssignment.factoryName}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Ville</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Ville</span>
                         <span>{activeAssignment.factoryCity}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Ligne</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Ligne</span>
                         <span>{activeAssignment.lineName}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Équipe / Shift</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Équipe / Shift</span>
                         <span className="font-semibold text-orange-600 dark:text-orange-400">
                           {activeAssignment.shiftName}
                         </span>
                       </div>
                       <div className="flex justify-between py-2">
-                        <span className="text-slate-500">Date de début</span>
+                        <span className="text-zinc-500">Date de début</span>
                         <span className="font-mono text-xs">{activeAssignment.startDate}</span>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-500">Aucune mission active actuellement.</p>
+                    <p className="text-sm text-zinc-500">Aucune mission active actuellement.</p>
                   )}
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
-                    <User className="w-4 h-4 text-[#0F2A44] dark:text-slate-300" />
+                    <User className="w-4 h-4 text-zinc-900 dark:text-zinc-300" />
                     <span>Informations Collaborateur</span>
                   </div>
                   {profile && (
                     <div className="space-y-3 text-sm">
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">CIN</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">CIN</span>
                         <span className="font-mono">{profile.cin}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Téléphone</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Téléphone</span>
                         <span className="font-mono">{profile.phone}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Ville</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Ville</span>
                         <span>{profile.city}</span>
                       </div>
-                      <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-                        <span className="text-slate-500">Date d’embauche</span>
+                      <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                        <span className="text-zinc-500">Date d’embauche</span>
                         <span className="font-mono text-xs">{profile.hireDate}</span>
                       </div>
                       <div className="pt-1">
-                        <div className="text-xs text-slate-500 mb-1">Compétences & Machines</div>
-                        <div className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        <div className="text-xs text-zinc-500 mb-1">Compétences & Machines</div>
+                        <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
                           {[...profile.skills, ...profile.machines].join(' · ') || 'Polyvalent'}
                         </div>
                       </div>
@@ -357,16 +361,16 @@ export function EmployeePortalPage() {
             )}
 
             {tab === 'attendances' && (
-              <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
                   <h2 className="font-display font-bold text-base">Historique des pointages</h2>
-                  <div className="text-xs text-slate-500 tabular-nums">
+                  <div className="text-xs text-zinc-500 font-mono tabular-nums">
                     Normales : <strong>{totalNormal} h</strong> · Heures sup. : <strong>{totalOvertime} h</strong>
                   </div>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                    <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
                       <tr>
                         <th className="text-start px-4 py-3 font-semibold">Date</th>
                         <th className="text-start px-4 py-3 font-semibold">Site</th>
@@ -376,17 +380,17 @@ export function EmployeePortalPage() {
                         <th className="text-end px-4 py-3 font-semibold">H. Sup</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                       {attendances.slice(0, 30).map((att) => (
-                        <tr key={att.id}>
+                        <tr key={att.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                           <td className="px-4 py-3 font-mono text-xs tabular-nums">{att.date}</td>
                           <td className="px-4 py-3 text-xs">{att.factoryName}</td>
-                          <td className="px-4 py-3 text-xs text-slate-500">{att.shiftName}</td>
+                          <td className="px-4 py-3 text-xs text-zinc-500">{att.shiftName}</td>
                           <td className="px-4 py-3">
                             <StatusText status={att.status} label={t(`status.${att.status}`)} />
                           </td>
-                          <td className="px-4 py-3 text-end tabular-nums">{att.normalHours} h</td>
-                          <td className="px-4 py-3 text-end tabular-nums text-orange-600 dark:text-orange-400">
+                          <td className="px-4 py-3 text-end font-mono tabular-nums">{att.normalHours} h</td>
+                          <td className="px-4 py-3 text-end font-mono tabular-nums text-orange-600 dark:text-orange-400">
                             {att.overtimeHours} h
                           </td>
                         </tr>
@@ -401,7 +405,7 @@ export function EmployeePortalPage() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <form
                   onSubmit={handleSubmitLeave}
-                  className="lg:col-span-5 bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 h-fit"
+                  className="lg:col-span-5 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4 h-fit"
                 >
                   <h2 className="font-display font-bold text-base">Demander un congé</h2>
                   <div>
@@ -409,7 +413,7 @@ export function EmployeePortalPage() {
                     <select
                       value={leaveForm.type}
                       onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value as LeaveRequest['type'] })}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                     >
                       <option value="Congé annuel">Congé annuel</option>
                       <option value="Événement familial">Événement familial</option>
@@ -425,7 +429,7 @@ export function EmployeePortalPage() {
                         required
                         value={leaveForm.startDate}
                         onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                       />
                     </div>
                     <div>
@@ -435,7 +439,7 @@ export function EmployeePortalPage() {
                         required
                         value={leaveForm.endDate}
                         onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                       />
                     </div>
                   </div>
@@ -448,7 +452,7 @@ export function EmployeePortalPage() {
                       required
                       value={leaveForm.daysCount}
                       onChange={(e) => setLeaveForm({ ...leaveForm, daysCount: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                     />
                   </div>
                   <div>
@@ -459,34 +463,34 @@ export function EmployeePortalPage() {
                       value={leaveForm.reason}
                       onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
                       placeholder="Précisez la raison de votre demande…"
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Envoyer la demande</span>
                   </button>
                 </form>
 
-                <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                  <div className="p-5 border-b border-slate-200 dark:border-slate-800">
+                <div className="lg:col-span-7 bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                  <div className="p-5 border-b border-zinc-200 dark:border-zinc-800">
                     <h2 className="font-display font-bold text-base">Mes demandes de congés</h2>
                   </div>
                   {leaves.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-500">Aucune demande soumise.</div>
+                    <div className="p-8 text-center text-sm text-zinc-500">Aucune demande soumise.</div>
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                       {leaves.map((l) => (
                         <div key={l.id} className="p-4 flex items-center justify-between gap-4">
                           <div>
                             <div className="font-semibold text-sm">{l.type}</div>
-                            <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                            <div className="text-xs text-zinc-500 font-mono mt-0.5 tabular-nums">
                               Du {l.startDate} au {l.endDate} ({l.daysCount} jour(s))
                             </div>
-                            {l.reason && <div className="text-xs text-slate-400 mt-1">{l.reason}</div>}
+                            {l.reason && <div className="text-xs text-zinc-400 mt-1">{l.reason}</div>}
                           </div>
                           <StatusText status={l.status} label={t(`status.${l.status}`)} />
                         </div>
@@ -499,22 +503,22 @@ export function EmployeePortalPage() {
 
             {tab === 'documents' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
-                    <FileText className="w-4 h-4 text-[#0F2A44] dark:text-orange-400" />
+                    <FileText className="w-4 h-4 text-zinc-900 dark:text-orange-400" />
                     <span>Dossier Administratif</span>
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                     {(profile?.documents || []).map((doc) => (
                       <div key={doc.id} className="py-3 flex items-center justify-between gap-3">
                         <div>
                           <div className="text-sm font-medium">{doc.label}</div>
-                          <div className="text-xs text-slate-500 font-mono">
+                          <div className="text-xs text-zinc-500 font-mono">
                             {doc.type} · {doc.fileName}
                           </div>
                         </div>
                         {doc.expiresAt && (
-                          <span className="text-xs text-amber-600 dark:text-amber-400 tabular-nums">
+                          <span className="text-xs font-mono text-amber-600 dark:text-amber-400 tabular-nums">
                             Exp. {doc.expiresAt}
                           </span>
                         )}
@@ -523,24 +527,24 @@ export function EmployeePortalPage() {
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
-                    <Award className="w-4 h-4 text-orange-500" />
+                    <Award className="w-4 h-4 text-orange-600" />
                     <span>Mes Évaluations Terrain</span>
                   </div>
                   {evaluations.length === 0 ? (
-                    <p className="text-sm text-slate-500">Aucune évaluation publiée pour le moment.</p>
+                    <p className="text-sm text-zinc-500">Aucune évaluation publiée pour le moment.</p>
                   ) : (
                     <div className="space-y-3">
                       {evaluations.map((ev) => (
-                        <div key={ev.id} className="p-4 rounded-lg border border-slate-100 dark:border-slate-800">
+                        <div key={ev.id} className="p-4 rounded-md border border-zinc-200 dark:border-zinc-800">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono text-slate-500">Période {ev.period}</span>
-                            <span className="font-display font-bold text-base text-emerald-600 dark:text-emerald-400 tabular-nums">
+                            <span className="text-xs font-mono text-zinc-500">Période {ev.period}</span>
+                            <span className="font-mono font-bold text-base text-emerald-600 dark:text-emerald-400 tabular-nums">
                               {ev.averageScore} / 5
                             </span>
                           </div>
-                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">{ev.comments}</p>
+                          <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-2">{ev.comments}</p>
                         </div>
                       ))}
                     </div>

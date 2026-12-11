@@ -129,10 +129,10 @@ export function AssignmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">Affectations</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white">Affectations</h1>
+          <p className="text-xs text-zinc-400 font-mono mt-1">
             Contrôle automatique des conflits (1 affectation active max par employé) et des quotas ligne.
           </p>
         </div>
@@ -141,7 +141,7 @@ export function AssignmentsPage() {
             <button
               type="button"
               onClick={() => setAssignModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F2A44] dark:bg-orange-500 text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Nouvelle affectation</span>
@@ -160,7 +160,7 @@ export function AssignmentsPage() {
             value={selectedFactoryId}
             disabled={factories.length === 1}
             onChange={(e) => setSelectedFactoryId(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 disabled:opacity-70"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] disabled:opacity-70"
           >
             {factories.length > 1 && <option value="all">Toutes les usines</option>}
             {factories.map((f) => (
@@ -170,7 +170,7 @@ export function AssignmentsPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
           >
             <option value="all">Tous les statuts d’affectation</option>
             <option value="active">Actives</option>
@@ -180,9 +180,9 @@ export function AssignmentsPage() {
         </div>
       </AdvancedFiltersPanel>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3 font-semibold">Employé</th>
               <th className="text-start px-4 py-3 font-semibold">Usine & Ligne</th>
@@ -193,23 +193,23 @@ export function AssignmentsPage() {
               {canManage && <th className="text-end px-4 py-3 font-semibold">Action</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {assignments.length === 0 ? (
               <tr>
-                <td colSpan={canManage ? 7 : 6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={canManage ? 7 : 6} className="px-4 py-8 text-center text-zinc-500">
                   Aucune affectation trouvée pour ces critères.
                 </td>
               </tr>
             ) : (
               assignments.map((asg) => (
-              <tr key={asg.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <tr key={asg.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                 <td className="px-4 py-3">
-                  <div className="font-semibold">{asg.employeeName}</div>
-                  <div className="font-mono text-[11px] text-slate-500">{asg.employeeMatricule}</div>
+                  <div className="font-semibold text-zinc-950 dark:text-white">{asg.employeeName}</div>
+                  <div className="font-mono text-[11px] text-zinc-500">{asg.employeeMatricule}</div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-medium">{asg.factoryName}</div>
-                  <div className="text-[11px] text-slate-500">{asg.lineName}</div>
+                  <div className="text-[11px] text-zinc-500">{asg.lineName}</div>
                 </td>
                 <td className="px-4 py-3">{asg.positionTitle}</td>
                 <td className="px-4 py-3">{asg.shiftName}</td>
@@ -254,12 +254,12 @@ export function AssignmentsPage() {
 
       {/* Assign or Transfer Modal */}
       {(assignModalOpen || transferTarget) && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
           <form
             onSubmit={transferTarget ? handleTransfer : handleAssign}
-            className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 space-y-4"
+            className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-lg w-full p-6 space-y-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">
                 {transferTarget ? `Transférer : ${transferTarget.employeeName}` : 'Nouvelle affectation usine'}
               </h2>
@@ -269,6 +269,7 @@ export function AssignmentsPage() {
                   setAssignModalOpen(false);
                   setTransferTarget(null);
                 }}
+                className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -281,7 +282,7 @@ export function AssignmentsPage() {
                   <select
                     value={form.employeeId}
                     onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                    className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                   >
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.id}>
@@ -301,7 +302,7 @@ export function AssignmentsPage() {
                     const nextLine = lines.find((l) => l.factoryId === nextFac);
                     setForm({ ...form, factoryId: nextFac, productionLineId: nextLine?.id || '' });
                   }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                  className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                 >
                   {factories.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -317,7 +318,7 @@ export function AssignmentsPage() {
                   <select
                     value={form.productionLineId}
                     onChange={(e) => setForm({ ...form, productionLineId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                    className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                   >
                     {availableLines.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -331,7 +332,7 @@ export function AssignmentsPage() {
                   <select
                     value={form.shiftId}
                     onChange={(e) => setForm({ ...form, shiftId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                    className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                   >
                     {shifts.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -348,7 +349,7 @@ export function AssignmentsPage() {
                   <select
                     value={form.positionId}
                     onChange={(e) => setForm({ ...form, positionId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                    className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                   >
                     {positions.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -363,7 +364,7 @@ export function AssignmentsPage() {
                     type="date"
                     value={form.startDate}
                     onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950"
+                    className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
                   />
                 </div>
               </div>
@@ -376,11 +377,11 @@ export function AssignmentsPage() {
                   setAssignModalOpen(false);
                   setTransferTarget(null);
                 }}
-                className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700"
+                className="px-4 py-2 text-xs font-semibold rounded-md border border-zinc-300 dark:border-zinc-700"
               >
                 Annuler
               </button>
-              <button type="submit" className="px-4 py-2 text-xs font-semibold rounded-lg bg-orange-500 text-white">
+              <button type="submit" className="px-4 py-2 text-xs font-semibold rounded-md bg-orange-600 hover:bg-orange-700 text-white">
                 {transferTarget ? 'Confirmer le transfert' : 'Affecter'}
               </button>
             </div>
@@ -453,12 +454,12 @@ export function SchedulesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[#0F2A44] dark:text-white">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
             Planning & Équipes (3×8)
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-zinc-400 font-mono mt-1">
             Glissez-déposez un collaborateur entre les équipes Matin, Après-midi et Nuit pour planifier les rotations.
           </p>
         </div>
@@ -471,7 +472,7 @@ export function SchedulesPage() {
             setSelectedFactory(nextId);
             if (selectedFactoryId !== 'all') setSelectedFactoryId(nextId);
           }}
-          className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium disabled:opacity-70"
+          className="px-3 py-2 text-xs rounded-md border border-zinc-700 bg-zinc-900 text-zinc-100 font-medium disabled:opacity-70"
         >
           {factories.map((f) => (
             <option key={f.id} value={f.id}>
@@ -496,14 +497,14 @@ export function SchedulesPage() {
                   setDragId(null);
                 }
               }}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col min-h-[420px]"
+              className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col min-h-[420px]"
             >
-              <div className="pb-3 mb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="pb-3 mb-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                 <div>
-                  <h2 className="font-display font-bold text-sm text-[#0F2A44] dark:text-white">
+                  <h2 className="font-display font-bold text-sm text-zinc-950 dark:text-white">
                     {shift.name}
                   </h2>
-                  <div className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  <div className="font-mono text-[11px] text-zinc-500 tabular-nums">
                     {shift.startTime} – {shift.endTime}
                   </div>
                 </div>
@@ -518,15 +519,15 @@ export function SchedulesPage() {
                     key={w.id}
                     draggable={canRotate}
                     onDragStart={() => setDragId(w.id)}
-                    className={`p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex items-center justify-between gap-2 ${
+                    className={`p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-[#090D14] flex items-center justify-between gap-2 ${
                       canRotate ? 'cursor-grab active:cursor-grabbing hover:border-orange-500' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      {canRotate && <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                      {canRotate && <GripVertical className="w-3.5 h-3.5 text-zinc-400 shrink-0" />}
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate">{w.employeeName}</div>
-                        <div className="text-[11px] text-slate-500 truncate">
+                        <div className="text-[11px] text-zinc-500 font-mono truncate">
                           {w.employeeMatricule} · {w.lineName}
                         </div>
                       </div>
@@ -535,7 +536,7 @@ export function SchedulesPage() {
                       <select
                         value={w.shiftId}
                         onChange={(e) => moveToShift(w.id, e.target.value)}
-                        className="text-[11px] px-1.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                        className="text-[11px] font-mono px-1.5 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824]"
                         aria-label="Changer d'équipe"
                       >
                         {shifts.map((s) => (
@@ -548,7 +549,7 @@ export function SchedulesPage() {
                   </div>
                 ))}
                 {shiftWorkers.length === 0 && (
-                  <div className="text-xs text-slate-400 text-center py-8">
+                  <div className="text-xs text-zinc-400 text-center py-8">
                     Aucun agent planifié sur cette équipe.
                   </div>
                 )}

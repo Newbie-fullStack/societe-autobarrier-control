@@ -3,9 +3,24 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', 'Cairo', system-ui, sans-serif;
-    --font-body: 'DM Sans', 'Cairo', system-ui, sans-serif;
+    --font-display: 'Outfit', 'Cairo', system-ui, sans-serif;
+    --font-body: 'Manrope', 'Cairo', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ab-canvas: #f2f4f7;
+    --ab-surface: #ffffff;
+    --ab-surface-muted: #f8fafc;
+    --ab-border: #e2e6ec;
+    --ab-rail: #0b111a;
+    --ab-accent: #ea580c;
+  }
+
+  .dark {
+    --ab-canvas: #090d14;
+    --ab-surface: #111824;
+    --ab-surface-muted: #0d131d;
+    --ab-border: #1e293b;
+    --ab-rail: #070a10;
+    --ab-accent: #f97316;
   }
 
   html {
@@ -14,11 +29,12 @@
   }
 
   html[dir="rtl"] {
-    font-family: 'Cairo', 'DM Sans', system-ui, sans-serif;
+    font-family: 'Cairo', 'Manrope', system-ui, sans-serif;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   html[dir="rtl"] h1,
@@ -26,7 +42,8 @@
   html[dir="rtl"] h3,
   html[dir="rtl"] h4,
   html[dir="rtl"] .font-display {
-    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Cairo', 'Outfit', system-ui, sans-serif;
+    letter-spacing: 0;
   }
 
   code, pre, .font-mono {
@@ -36,6 +53,26 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Precision Industrial Architectural Surfaces */
+.ab-panel {
+  background-color: var(--ab-surface);
+  border: 1px solid var(--ab-border);
+  border-radius: 0.5rem;
+}
+
+.ab-panel-muted {
+  background-color: var(--ab-surface-muted);
+  border: 1px solid var(--ab-border);
+  border-radius: 0.5rem;
+}
+
+.ab-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
 
 @media (prefers-reduced-motion: reduce) {
