@@ -129,9 +129,12 @@ export function AssignmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">Affectations</h1>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Allocation Lignes & Postes
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">Affectations</h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
             Contrôle automatique des conflits (1 affectation active max par employé) et des quotas ligne.
           </p>
@@ -180,7 +183,7 @@ export function AssignmentsPage() {
         </div>
       </AdvancedFiltersPanel>
 
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+      <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
         <table className="w-full text-xs">
           <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
@@ -454,9 +457,12 @@ export function SchedulesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Cadences & Rotations
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">
             Planning & Équipes (3×8)
           </h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
@@ -497,7 +503,7 @@ export function SchedulesPage() {
                   setDragId(null);
                 }
               }}
-              className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col min-h-[420px]"
+              className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 p-4 flex flex-col min-h-[420px]"
             >
               <div className="pb-3 mb-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                 <div>

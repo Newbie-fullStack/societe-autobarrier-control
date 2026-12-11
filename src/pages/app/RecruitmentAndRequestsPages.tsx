@@ -98,16 +98,19 @@ export function RecruitmentPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">Recrutement</h1>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Pipeline Talents & Offres
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">Recrutement</h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
             Pipeline Kanban des candidatures reçues depuis le site public et conversion 1-clic en employé.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-zinc-900 border border-zinc-800 rounded-md">
+          <div className="flex items-center gap-1 p-1 bg-[#070B12] border border-zinc-800 rounded-md">
             <button
               type="button"
               onClick={() => setTab('pipeline')}
@@ -145,9 +148,9 @@ export function RecruitmentPage() {
             return (
               <div
                 key={stage.id}
-                className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 flex flex-col min-h-[420px]"
+                className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 p-3 flex flex-col min-h-[420px]"
               >
-                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-200 dark:border-zinc-800">
+                <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-200 dark:border-zinc-800/90">
                   <span className="font-display font-bold text-xs">{stage.label}</span>
                   <span className="font-mono text-xs text-zinc-500 tabular-nums">{items.length}</span>
                 </div>
@@ -155,14 +158,14 @@ export function RecruitmentPage() {
                   {items.map((app) => (
                     <div
                       key={app.id}
-                      className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-[#090D14] space-y-2"
+                      className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/80 dark:bg-[#070B12] hover:border-orange-500/40 transition-colors space-y-2"
                     >
                       <button
                         type="button"
                         onClick={() => setSelectedApp(app)}
                         className="text-start w-full"
                       >
-                        <div className="font-semibold text-xs hover:text-orange-600">
+                        <div className="font-semibold text-xs hover:text-orange-500 transition-colors">
                           {app.firstName} {app.lastName}
                         </div>
                         <div className="text-[11px] text-zinc-500 truncate">{app.targetPosition}</div>
@@ -175,7 +178,7 @@ export function RecruitmentPage() {
                         <select
                           value={app.stage}
                           onChange={(e) => moveStage(app.id, e.target.value as ApplicationStage)}
-                          className="text-[10px] px-1.5 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#111824]"
+                          className="text-[10px] px-1.5 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0F1722]"
                         >
                           {STAGES.map((s) => (
                             <option key={s.id} value={s.id}>{s.label}</option>
@@ -203,9 +206,9 @@ export function RecruitmentPage() {
           })}
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+            <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
               <tr>
                 <th className="text-start px-4 py-3">Titre du poste</th>
                 <th className="text-start px-4 py-3">Zone</th>
@@ -231,8 +234,8 @@ export function RecruitmentPage() {
 
       {/* Candidate Detail Modal */}
       {selectedApp && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="ab-animate-in bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-start justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <div>
                 <h2 className="font-display text-lg font-bold">
@@ -254,7 +257,7 @@ export function RecruitmentPage() {
               <div className="font-bold mb-2">Notes d’entretien</div>
               <div className="space-y-1.5 max-h-32 overflow-y-auto mb-2">
                 {selectedApp.notes.map((n) => (
-                  <div key={n.id} className="p-2 rounded bg-zinc-50 dark:bg-[#090D14] border border-zinc-200 dark:border-zinc-800">
+                  <div key={n.id} className="p-2 rounded bg-zinc-50 dark:bg-[#070B12] border border-zinc-200 dark:border-zinc-800">
                     <div className="font-semibold text-[11px]">{n.authorName}</div>
                     <div>{n.text}</div>
                   </div>
@@ -265,7 +268,7 @@ export function RecruitmentPage() {
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   placeholder="Ajouter une note d'entretien…"
-                  className="flex-1 px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                  className="flex-1 px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                 />
                 <button type="submit" className="px-3 py-2 rounded-md bg-zinc-900 dark:bg-orange-600 text-white font-semibold">
                   Ajouter
@@ -290,24 +293,24 @@ export function RecruitmentPage() {
 
       {/* New Offer Modal */}
       {offerModal && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
-          <form onSubmit={createOffer} className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={createOffer} className="ab-animate-in bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">Publier une offre d’emploi</h2>
               <button type="button" onClick={() => setOfferModal(false)} className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="w-5 h-5" /></button>
             </div>
             <div>
               <label className="block font-semibold mb-1">Intitulé du poste *</label>
-              <input required value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <input required value={newOffer.title} onChange={(e) => setNewOffer({ ...newOffer, title: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold mb-1">Ville / Zone</label>
-                <input required value={newOffer.city} onChange={(e) => setNewOffer({ ...newOffer, city: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+                <input required value={newOffer.city} onChange={(e) => setNewOffer({ ...newOffer, city: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Contrat</label>
-                <select value={newOffer.contractType} onChange={(e) => setNewOffer({ ...newOffer, contractType: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+                <select value={newOffer.contractType} onChange={(e) => setNewOffer({ ...newOffer, contractType: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                   <option value="CDI">CDI</option>
                   <option value="CDD">CDD</option>
                   <option value="Intérim">Intérim</option>
@@ -317,7 +320,7 @@ export function RecruitmentPage() {
             </div>
             <div>
               <label className="block font-semibold mb-1">Description *</label>
-              <textarea required rows={3} value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <textarea required rows={3} value={newOffer.description} onChange={(e) => setNewOffer({ ...newOffer, description: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setOfferModal(false)} className="px-4 py-2 rounded-md border border-zinc-300 dark:border-zinc-700">Annuler</button>
@@ -386,9 +389,12 @@ export function StaffRequestsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Renforts & Commandes Clients
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">
             Demandes de personnel
           </h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
@@ -401,7 +407,7 @@ export function StaffRequestsPage() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Nouvelle demande</span>
@@ -411,9 +417,9 @@ export function StaffRequestsPage() {
 
       <AdvancedFiltersPanel periodLabel="Date de démarrage" />
 
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+      <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+          <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3">Entreprise / Usine</th>
               <th className="text-start px-4 py-3">Poste recherché</th>
@@ -459,7 +465,7 @@ export function StaffRequestsPage() {
                     <select
                       value={sr.status}
                       onChange={(e) => updateStatus(sr.id, e.target.value)}
-                      className="px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#090D14] text-[11px]"
+                      className="px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#070B12] text-[11px]"
                     >
                       <option value="pending">En attente</option>
                       <option value="in_progress">En cours</option>
@@ -478,15 +484,15 @@ export function StaffRequestsPage() {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
-          <form onSubmit={createRequest} className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={createRequest} className="ab-animate-in bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">Demander du personnel pour votre usine</h2>
               <button type="button" onClick={() => setOpen(false)} className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="w-5 h-5" /></button>
             </div>
             <div>
               <label className="block font-semibold mb-1">Poste</label>
-              <select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+              <select value={form.positionId} onChange={(e) => setForm({ ...form, positionId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                 <option value="pos-op-cnc">Opérateur Machine CNC</option>
                 <option value="pos-op-inj">Opérateur Plasturgie / Injection</option>
                 <option value="pos-op-cab">Opérateur Câblage Automobile</option>
@@ -497,16 +503,16 @@ export function StaffRequestsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold mb-1">Nombre de profils</label>
-                <input type="number" min="1" value={form.profilesCount} onChange={(e) => setForm({ ...form, profilesCount: Number(e.target.value) })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+                <input type="number" min="1" value={form.profilesCount} onChange={(e) => setForm({ ...form, profilesCount: Number(e.target.value) })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Démarrage</label>
-                <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+                <input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
               </div>
             </div>
             <div>
               <label className="block font-semibold mb-1">Commentaires</label>
-              <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md border border-zinc-300 dark:border-zinc-700">Annuler</button>

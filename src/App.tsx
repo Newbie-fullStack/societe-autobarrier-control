@@ -7,7 +7,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { FactoryFilterProvider } from './context/FactoryFilterContext.tsx';
-import { ThemeProvider } from './context/ThemeContext.tsx';
+import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
 import { ToastProvider } from './context/ToastContext.tsx';
 import { I18nProvider } from './i18n/I18nContext.tsx';
 import { PublicLayout } from './components/public/PublicLayout.tsx';
@@ -51,9 +51,13 @@ import { PrivateScannerPortalPage } from './pages/app/PrivateScannerPortalPage.t
 
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const { setRouteScope } = useTheme();
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+    setRouteScope(pathname.startsWith('/app'));
+  }, [pathname, setRouteScope]);
+
   return null;
 }
 
@@ -72,8 +76,8 @@ function AppRouteGuard({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-sm text-slate-500">
-        Chargement de l’espace…
+      <div className="min-h-screen flex items-center justify-center bg-[#070B12] text-sm font-mono text-zinc-400">
+        Initialisation du poste de pilotage…
       </div>
     );
   }

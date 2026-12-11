@@ -196,17 +196,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   if (closeMobile) setMobileOpen(false);
                 }}
                 className={({ isActive }) =>
-                  `group flex items-center gap-3 px-3 py-2 rounded-md text-[13px] font-medium transition-colors whitespace-nowrap ${
+                  `group flex items-center gap-3 px-3 py-2 rounded-md text-[13px] font-medium transition-all duration-150 whitespace-nowrap ${
                     isActive
-                      ? 'bg-zinc-800/90 text-white border border-orange-500/50'
-                      : 'text-zinc-400 hover:text-white hover:bg-zinc-900/90 border border-transparent'
+                      ? 'bg-orange-500/12 text-white border border-orange-500/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'text-zinc-400 hover:text-white hover:bg-zinc-900/90 border border-transparent hover:border-zinc-800/80'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
                     <item.icon
-                      className={`w-4 h-4 shrink-0 transition-colors ${
+                      className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:scale-105 ${
                         isActive ? 'text-orange-400' : 'text-zinc-500 group-hover:text-zinc-300'
                       }`}
                     />
@@ -222,14 +222,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F2F4F7] dark:bg-[#090D14] text-zinc-900 dark:text-zinc-100">
+    <div className="min-h-screen flex bg-[#F2F4F7] dark:bg-[#070B12] text-zinc-900 dark:text-zinc-100">
       {/* Desktop Obsidian Command Rail */}
       <aside
-        className={`hidden lg:flex flex-col border-e border-zinc-800 bg-[#0B111A] text-zinc-200 transition-all duration-200 shrink-0 ${
+        className={`hidden lg:flex flex-col border-e border-zinc-800/80 bg-[#080C14] text-zinc-200 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0 ${
           collapsed ? 'w-[74px]' : 'w-64'
         }`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-800/90">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-zinc-800/80">
           {!collapsed && (
             <Link to="/" className="flex items-center min-w-0" aria-label="AutoBarrier Accueil">
               <BrandLogo className="h-8 w-auto" onDark />
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
-            className="p-2 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800/70"
+            className="p-2 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800/70 transition-colors"
             aria-label="Réduire la barre latérale"
           >
             {collapsed ? (
@@ -251,9 +251,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">{renderNavGroups(false)}</nav>
 
-        <div className="p-3 border-t border-zinc-800/90 space-y-2.5">
+        <div className="p-3 border-t border-zinc-800/80 space-y-2.5">
           {!collapsed && (
-            <div className="p-3 rounded-lg bg-[#111824] border border-zinc-800 space-y-2">
+            <div className="p-3 rounded-lg bg-[#0F1722] border border-zinc-800/90 space-y-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
               <div className="flex items-center justify-between text-xs font-semibold text-white">
                 <span>Poste Scan Mobile</span>
                 <Lock className="w-3.5 h-3.5 text-orange-400" />
@@ -344,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white/95 dark:bg-[#0D131D]/95 backdrop-blur-sm border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 bg-white/95 dark:bg-[#0B111A]/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800/80 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -355,8 +355,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu className="w-5 h-5" />
             </button>
             <div className="text-sm text-zinc-500 dark:text-zinc-400 truncate hidden md:flex items-center gap-2">
-              <span>AutoBarrière</span>
-              <span aria-hidden="true">/</span>
+              <span className="font-mono text-xs uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                Cockpit
+              </span>
+              <span aria-hidden="true" className="text-zinc-600">/</span>
               <span className="font-display font-semibold text-zinc-950 dark:text-white">
                 {currentNav ? t(currentNav.labelKey) : t('app.dashboard')}
               </span>
@@ -366,7 +368,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Global Factory Selector */}
             {factories.length > 0 && (
-              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] shrink-0">
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#070B12] shrink-0">
                 <Factory className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
                 <select
                   aria-label="Sélecteur d'usine globale"
@@ -376,7 +378,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="bg-transparent text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none max-w-[140px] sm:max-w-[200px] truncate cursor-pointer disabled:cursor-default"
                 >
                   {factories.length > 1 && (
-                    <option value="all" className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white">
+                    <option value="all" className="bg-white dark:bg-[#0B111A] text-zinc-900 dark:text-white">
                       Toutes les usines ({factories.length})
                     </option>
                   )}
@@ -384,7 +386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <option
                       key={f.id}
                       value={f.id}
-                      className="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white"
+                      className="bg-white dark:bg-[#0B111A] text-zinc-900 dark:text-white"
                     >
                       {f.name} ({f.city})
                     </option>
@@ -411,7 +413,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? 'border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
                     : syncState.syncing || totalPendingItems > 0
                       ? 'border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
-                      : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-emerald-700 dark:text-emerald-400'
+                      : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#070B12] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-emerald-700 dark:text-emerald-400'
                 }`}
                 aria-label="Statut réseau et synchronisation hors ligne"
               >
@@ -441,7 +443,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
 
               {syncOpen && (
-                <div className="absolute end-0 mt-2 w-80 bg-white dark:bg-[#111824] border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl z-50 p-4 space-y-3">
+                <div className="ab-animate-in absolute end-0 mt-2 w-80 bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-2xl z-50 p-4 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
                     <span className="text-xs font-bold text-zinc-950 dark:text-white">
                       Réseau & Stockage {syncState.storageEngine}
@@ -587,7 +589,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
 
               {notifOpen && (
-                <div className="absolute end-0 mt-2 w-80 bg-white dark:bg-[#111824] border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl z-50 p-3 space-y-2">
+                <div className="ab-animate-in absolute end-0 mt-2 w-80 bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-2xl z-50 p-3 space-y-2">
                   <div className="flex items-center justify-between px-1 pb-2 border-b border-zinc-100 dark:border-zinc-800">
                     <span className="text-xs font-bold">Notifications</span>
                     <span className="text-xs text-zinc-500 tabular-nums">{unreadCount} non lue(s)</span>
@@ -603,7 +605,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           onClick={() => markRead(n.id, n.linkTo)}
                           className={`w-full text-start p-2.5 rounded-md text-xs transition-colors ${
                             n.read
-                              ? 'text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                              ? 'text-zinc-500 hover:bg-zinc-50 dark:hover:bg-zinc-800/60'
                               : 'bg-orange-50/70 dark:bg-orange-950/30 text-zinc-900 dark:text-white font-medium'
                           }`}
                         >
@@ -619,14 +621,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <Link
               to="/"
-              className="hidden md:inline-flex px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-xs font-medium hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap"
+              className="hidden md:inline-flex px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#070B12] text-xs font-medium hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors whitespace-nowrap"
             >
               {t('common.backToSite')}
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main
+          key={location.pathname}
+          className="ab-animate-in flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto"
+        >
           {children}
         </main>
       </div>

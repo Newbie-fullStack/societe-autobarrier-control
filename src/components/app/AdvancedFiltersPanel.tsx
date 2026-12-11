@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CalendarRange, ChevronDown, ChevronUp, Clock, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useFactoryFilter, type PeriodPreset } from '../../context/FactoryFilterContext.tsx';
 
@@ -54,14 +55,14 @@ export function AdvancedFiltersPanel({
   return (
     <section
       aria-label="Panneau de filtres avancés"
-      className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 p-3.5 sm:p-4 space-y-3"
+      className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 p-3.5 sm:p-4 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#070B12] text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:border-orange-500/50 transition-colors whitespace-nowrap shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
             <span>Filtres avancés</span>
@@ -78,7 +79,7 @@ export function AdvancedFiltersPanel({
           </button>
 
           {/* Quick Period Presets */}
-          <div className="flex flex-wrap items-center gap-1 p-0.5 bg-zinc-100 dark:bg-[#090D14] border border-zinc-200 dark:border-zinc-800 rounded-md">
+          <div className="flex flex-wrap items-center gap-1 p-0.5 bg-zinc-100 dark:bg-[#070B12] border border-zinc-200 dark:border-zinc-800 rounded-md">
             {PERIOD_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -142,8 +143,15 @@ export function AdvancedFiltersPanel({
       </div>
 
       {/* Expanded Drawer Row */}
-      {expanded && (
-        <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="pt-3 border-t border-zinc-100 dark:border-zinc-800 space-y-3"
+          >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-5 grid grid-cols-2 gap-2">
               <div>
@@ -212,8 +220,9 @@ export function AdvancedFiltersPanel({
               {children}
             </div>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {!expanded && children && (
         <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">

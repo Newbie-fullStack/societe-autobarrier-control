@@ -432,9 +432,12 @@ export function AttendancesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Supervision Quotidienne & Offline Sync
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">
             Présences & Pointage
           </h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
@@ -451,7 +454,7 @@ export function AttendancesPage() {
               setSelectedFactory(next);
               if (selectedFactoryId !== 'all') setSelectedFactoryId(next);
             }}
-            className="px-3 py-2 text-xs rounded-md border border-zinc-700 bg-zinc-900 text-zinc-100 disabled:opacity-70"
+            className="px-3 py-2 text-xs rounded-md border border-zinc-700 bg-[#070B12] text-zinc-100 disabled:opacity-70 focus:outline-none focus:border-orange-500"
           >
             {factories.map((f) => (
               <option key={f.id} value={f.id}>
@@ -463,7 +466,7 @@ export function AttendancesPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-2 text-xs font-mono rounded-md border border-zinc-700 bg-zinc-900 text-zinc-100"
+            className="px-3 py-2 text-xs font-mono rounded-md border border-zinc-700 bg-[#070B12] text-zinc-100 focus:outline-none focus:border-orange-500"
           />
           <button
             type="button"
@@ -514,9 +517,9 @@ export function AttendancesPage() {
       <AdvancedFiltersPanel periodLabel="Historique pointages" />
 
       {(loadedFromCache || !syncState.online || hasLocalDraft) && !currentPendingBatch && (
-        <div className="bg-zinc-100 dark:bg-[#111824] border border-zinc-200 dark:border-zinc-800 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-700 dark:text-zinc-300">
+        <div className="ab-cockpit-panel bg-zinc-100 dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-700 dark:text-zinc-300">
           <div className="flex items-center gap-2">
-            <Database className="w-4 h-4 text-orange-600 shrink-0" />
+            <Database className="w-4 h-4 text-orange-500 shrink-0" />
             <span>
               {loadedFromCache || !syncState.online
                 ? `Mode hors ligne actif (${syncState.storageEngine}) : effectif chargé depuis la base locale pour saisir et mettre en file d’attente sans réseau.`
@@ -575,9 +578,9 @@ export function AttendancesPage() {
         </div>
       )}
 
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+      <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+          <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3 font-semibold">Matricule</th>
               <th className="text-start px-4 py-3 font-semibold">Collaborateur</th>
@@ -637,7 +640,7 @@ export function AttendancesPage() {
                       max="12"
                       value={r.normalHours}
                       onChange={(e) => updateRow(r.employeeId, { normalHours: Number(e.target.value) })}
-                      className="w-16 px-2 py-1 text-end font-mono tabular-nums rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                      className="w-16 px-2 py-1 text-end font-mono tabular-nums rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                     />
                   </td>
                   <td className="px-4 py-2.5 text-end">
@@ -648,7 +651,7 @@ export function AttendancesPage() {
                       max="8"
                       value={r.overtimeHours}
                       onChange={(e) => updateRow(r.employeeId, { overtimeHours: Number(e.target.value) })}
-                      className="w-16 px-2 py-1 text-end font-mono tabular-nums rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                      className="w-16 px-2 py-1 text-end font-mono tabular-nums rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                     />
                   </td>
                 </tr>
@@ -659,8 +662,8 @@ export function AttendancesPage() {
       </div>
 
       {(dateFrom || dateTo) && (
-        <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-          <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800/90 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display font-bold text-sm text-zinc-950 dark:text-white">
               Historique des pointages sur la période ({dateFrom || '…'} → {dateTo || '…'})
             </h2>
@@ -670,7 +673,7 @@ export function AttendancesPage() {
           </div>
           <div className="overflow-x-auto max-h-80">
             <table className="w-full text-xs">
-              <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800 sticky top-0">
+              <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800 sticky top-0">
                 <tr>
                   <th className="text-start px-4 py-2.5 font-semibold">Date</th>
                   <th className="text-start px-4 py-2.5 font-semibold">Collaborateur</th>
@@ -758,8 +761,11 @@ export function LeavesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-white">Congés & Absences</h1>
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+          Validation RH & Soldes
+        </div>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">Congés & Absences</h1>
         <p className="text-xs text-zinc-400 font-mono mt-1">
           {selectedFactory
             ? `Site filtré : ${selectedFactory.name}${selectedShift ? ` · Équipe ${selectedShift.name}` : ''} · Validation RH avec déduction automatique du solde annuel.`
@@ -780,7 +786,7 @@ export function LeavesPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+              className="px-3 py-1.5 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
             >
               <option value="all">Tous les statuts</option>
               <option value="pending">En attente</option>
@@ -791,9 +797,9 @@ export function LeavesPage() {
         </div>
       </AdvancedFiltersPanel>
 
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+      <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+          <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3 font-semibold">Employé</th>
               <th className="text-start px-4 py-3 font-semibold">Type</th>
@@ -955,9 +961,12 @@ export function EvaluationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">Évaluations</h1>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Performance & Qualité Terrain
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">Évaluations</h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
             {selectedFactory
               ? `Site filtré : ${selectedFactory.name}${selectedShift ? ` · Équipe ${selectedShift.name}` : ''} · Grille 5 critères (/5).`
@@ -967,7 +976,7 @@ export function EvaluationsPage() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
           <span>Nouvelle évaluation</span>
@@ -976,9 +985,9 @@ export function EvaluationsPage() {
 
       <AdvancedFiltersPanel periodLabel="Date d'évaluation" />
 
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+      <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-x-auto">
         <table className="w-full text-xs">
-          <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+          <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
             <tr>
               <th className="text-start px-4 py-3">Employé</th>
               <th className="text-start px-4 py-3">Usine</th>
@@ -1015,15 +1024,15 @@ export function EvaluationsPage() {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
-          <form onSubmit={handleSubmit} className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSubmit} className="ab-animate-in bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">Évaluer un collaborateur</h2>
               <button type="button" onClick={() => setOpen(false)} className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="w-5 h-5" /></button>
             </div>
             <div>
               <label className="block font-semibold mb-1">Collaborateur</label>
-              <select value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+              <select value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.id}>{emp.matricule} — {emp.firstName} {emp.lastName}</option>
                 ))}
@@ -1031,7 +1040,7 @@ export function EvaluationsPage() {
             </div>
             <div>
               <label className="block font-semibold mb-1">Usine</label>
-              <select value={form.factoryId} onChange={(e) => setForm({ ...form, factoryId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+              <select value={form.factoryId} onChange={(e) => setForm({ ...form, factoryId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                 {factories.map((f) => (
                   <option key={f.id} value={f.id}>{f.name}</option>
                 ))}
@@ -1041,13 +1050,13 @@ export function EvaluationsPage() {
               {(['quality', 'productivity', 'punctuality', 'safety', 'attitude'] as const).map((k) => (
                 <div key={k}>
                   <label className="block text-[11px] font-semibold mb-1 capitalize">{k.slice(0, 5)}</label>
-                  <input type="number" min="1" max="5" value={form[k]} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value) })} className="w-full px-2 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14] text-center font-mono tabular-nums" />
+                  <input type="number" min="1" max="5" value={form[k]} onChange={(e) => setForm({ ...form, [k]: Number(e.target.value) })} className="w-full px-2 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12] text-center font-mono tabular-nums" />
                 </div>
               ))}
             </div>
             <div>
               <label className="block font-semibold mb-1">Observations</label>
-              <textarea rows={2} value={form.comments} onChange={(e) => setForm({ ...form, comments: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <textarea rows={2} value={form.comments} onChange={(e) => setForm({ ...form, comments: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md border border-zinc-300 dark:border-zinc-700">Annuler</button>
@@ -1131,9 +1140,12 @@ export function IncidentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            HSE & Non-Conformités
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">
             Incidents & Signalements
           </h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
@@ -1145,7 +1157,7 @@ export function IncidentsPage() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
           <span>Signaler un incident</span>
@@ -1165,7 +1177,7 @@ export function IncidentsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+              className="px-3 py-1.5 text-xs rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
             >
               <option value="all">Tous les incidents</option>
               <option value="open">Ouverts</option>
@@ -1177,12 +1189,12 @@ export function IncidentsPage() {
 
       <div className="space-y-3">
         {incidents.length === 0 && (
-          <div className="bg-white dark:bg-[#111824] p-8 rounded-lg border border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500">
+          <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-8 rounded-lg border border-zinc-200 dark:border-zinc-800/90 text-center text-xs text-zinc-500">
             Aucun incident déclaré pour cette sélection.
           </div>
         )}
         {incidents.map((inc) => (
-          <div key={inc.id} className="bg-white dark:bg-[#111824] p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div key={inc.id} className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-5 rounded-lg border border-zinc-200 dark:border-zinc-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="text-xs text-zinc-500 font-mono">
                 <span>{inc.factoryName}</span>
@@ -1200,7 +1212,7 @@ export function IncidentsPage() {
                 <button
                   type="button"
                   onClick={() => resolveIncident(inc.id)}
-                  className="px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                  className="px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-semibold hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors"
                 >
                   Marquer résolu
                 </button>
@@ -1211,22 +1223,22 @@ export function IncidentsPage() {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/75 flex items-center justify-center p-4">
-          <form onSubmit={createIncident} className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={createIncident} className="ab-animate-in bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800">
               <h2 className="font-display text-lg font-bold">Nouveau signalement</h2>
               <button type="button" onClick={() => setOpen(false)} className="p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="w-5 h-5" /></button>
             </div>
             <div>
               <label className="block font-semibold mb-1">Usine</label>
-              <select value={form.factoryId} onChange={(e) => setForm({ ...form, factoryId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+              <select value={form.factoryId} onChange={(e) => setForm({ ...form, factoryId: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                 {factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold mb-1">Type</label>
-                <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+                <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                   <option value="quality_nc">Non-conformité qualité</option>
                   <option value="safety_near_miss">Sécurité / Presqu’accident</option>
                   <option value="work_accident">Accident de travail</option>
@@ -1235,7 +1247,7 @@ export function IncidentsPage() {
               </div>
               <div>
                 <label className="block font-semibold mb-1">Gravité</label>
-                <select value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]">
+                <select value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]">
                   <option value="low">Faible</option>
                   <option value="medium">Moyenne</option>
                   <option value="high">Élevée</option>
@@ -1245,11 +1257,11 @@ export function IncidentsPage() {
             </div>
             <div>
               <label className="block font-semibold mb-1">Titre *</label>
-              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div>
               <label className="block font-semibold mb-1">Description *</label>
-              <textarea required rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]" />
+              <textarea required rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]" />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setOpen(false)} className="px-4 py-2 rounded-md border border-zinc-300 dark:border-zinc-700">Annuler</button>

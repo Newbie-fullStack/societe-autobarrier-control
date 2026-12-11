@@ -154,8 +154,8 @@ export function EmployeePortalPage() {
   const totalOvertime = attendances.reduce((s, a) => s + a.overtimeHours, 0);
 
   return (
-    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#090D14] text-zinc-900 dark:text-zinc-100 flex flex-col">
-      <header className="sticky top-0 z-30 h-16 bg-[#0B111A] text-white border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#070B12] text-zinc-900 dark:text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-30 h-16 bg-[#0B111A] ab-grid-subtle text-white border-b border-zinc-800/90 px-4 sm:px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <Link to="/" className="flex items-center shrink-0" aria-label="AutoBarrier Accueil">
             <div className="bg-white rounded-md px-2 py-1">
@@ -220,9 +220,9 @@ export function EmployeePortalPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="ab-animate-in flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Employee Header Card */}
-        <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-lg bg-[#0B111A] dark:bg-orange-600 text-white font-display font-bold flex items-center justify-center text-base">
               {user?.avatarInitials || 'AB'}
@@ -258,7 +258,7 @@ export function EmployeePortalPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-zinc-200/80 dark:bg-[#111824] border border-zinc-300 dark:border-zinc-800 rounded-lg overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-zinc-200/80 dark:bg-[#0F1722] border border-zinc-300 dark:border-zinc-800/90 rounded-lg overflow-x-auto">
           {[
             { id: 'profile', label: t('emp.myProfile'), icon: User },
             { id: 'scanner', label: t('emp.scanner'), icon: ScanBarcode },
@@ -283,14 +283,16 @@ export function EmployeePortalPage() {
         </div>
 
         {loading ? (
-          <div className="h-64 rounded-lg bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
+          <div className="ab-cockpit-panel h-64 rounded-lg bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 flex items-center justify-center text-xs font-mono text-zinc-500">
+            Chargement de votre espace salarié…
+          </div>
         ) : (
           <>
             {tab === 'scanner' && <InspectionScannerPage embedded />}
 
             {tab === 'profile' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
+                <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
                     <CalendarClock className="w-4 h-4 text-orange-600" />
                     <span>Mission & Planning Actuel</span>
@@ -325,7 +327,7 @@ export function EmployeePortalPage() {
                   )}
                 </div>
 
-                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
+                <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
                     <User className="w-4 h-4 text-zinc-900 dark:text-zinc-300" />
                     <span>Informations Collaborateur</span>
@@ -361,7 +363,7 @@ export function EmployeePortalPage() {
             )}
 
             {tab === 'attendances' && (
-              <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+              <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-hidden">
                 <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-4">
                   <h2 className="font-display font-bold text-base">Historique des pointages</h2>
                   <div className="text-xs text-zinc-500 font-mono tabular-nums">
@@ -370,7 +372,7 @@ export function EmployeePortalPage() {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-zinc-900 dark:bg-[#0B111A] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
+                    <thead className="bg-zinc-900 dark:bg-[#080C14] text-zinc-100 text-[11px] uppercase tracking-wider font-mono border-b border-zinc-800">
                       <tr>
                         <th className="text-start px-4 py-3 font-semibold">Date</th>
                         <th className="text-start px-4 py-3 font-semibold">Site</th>
@@ -405,7 +407,7 @@ export function EmployeePortalPage() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <form
                   onSubmit={handleSubmitLeave}
-                  className="lg:col-span-5 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4 h-fit"
+                  className="lg:col-span-5 ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4 h-fit"
                 >
                   <h2 className="font-display font-bold text-base">Demander un congé</h2>
                   <div>
@@ -413,7 +415,7 @@ export function EmployeePortalPage() {
                     <select
                       value={leaveForm.type}
                       onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value as LeaveRequest['type'] })}
-                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                     >
                       <option value="Congé annuel">Congé annuel</option>
                       <option value="Événement familial">Événement familial</option>
@@ -429,7 +431,7 @@ export function EmployeePortalPage() {
                         required
                         value={leaveForm.startDate}
                         onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                       />
                     </div>
                     <div>
@@ -439,7 +441,7 @@ export function EmployeePortalPage() {
                         required
                         value={leaveForm.endDate}
                         onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                        className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                       />
                     </div>
                   </div>
@@ -452,7 +454,7 @@ export function EmployeePortalPage() {
                       required
                       value={leaveForm.daysCount}
                       onChange={(e) => setLeaveForm({ ...leaveForm, daysCount: Number(e.target.value) })}
-                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                     />
                   </div>
                   <div>
@@ -463,7 +465,7 @@ export function EmployeePortalPage() {
                       value={leaveForm.reason}
                       onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
                       placeholder="Précisez la raison de votre demande…"
-                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#090D14]"
+                      className="w-full px-3 py-2 text-sm rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-[#070B12]"
                     />
                   </div>
                   <button
@@ -475,7 +477,7 @@ export function EmployeePortalPage() {
                   </button>
                 </form>
 
-                <div className="lg:col-span-7 bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                <div className="lg:col-span-7 ab-cockpit-panel bg-white dark:bg-[#0F1722] rounded-lg border border-zinc-200 dark:border-zinc-800/90 overflow-hidden">
                   <div className="p-5 border-b border-zinc-200 dark:border-zinc-800">
                     <h2 className="font-display font-bold text-base">Mes demandes de congés</h2>
                   </div>
@@ -503,7 +505,7 @@ export function EmployeePortalPage() {
 
             {tab === 'documents' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
+                <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
                     <FileText className="w-4 h-4 text-zinc-900 dark:text-orange-400" />
                     <span>Dossier Administratif</span>
@@ -527,7 +529,7 @@ export function EmployeePortalPage() {
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
+                <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4">
                   <div className="flex items-center gap-2 font-display font-bold text-base">
                     <Award className="w-4 h-4 text-orange-600" />
                     <span>Mes Évaluations Terrain</span>

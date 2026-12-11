@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -90,8 +91,8 @@ interface DashboardStats {
   categorySplit: Array<{ name: string; value: number }>;
 }
 
-const PIE_COLORS = ['#18181B', '#EA580C'];
-const FACTORY_COLORS = ['#18181B', '#EA580C', '#0284C7', '#16A34A', '#7C3AED', '#DC2626'];
+const PIE_COLORS = ['#38BDF8', '#EA580C'];
+const FACTORY_COLORS = ['#38BDF8', '#F97316', '#22C55E', '#A78BFA', '#F43F5E', '#EAB308'];
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -216,11 +217,19 @@ export function DashboardPage() {
   const isHR = user?.role === 'super_admin' || user?.role === 'hr_manager';
   const visibleFactories = factoryList.filter((f) => !hiddenFactories[f.id]);
 
+  const missionRatio =
+    kpis.totalEmployees > 0
+      ? Math.min(100, Math.round((kpis.onMissionCount / kpis.totalEmployees) * 100))
+      : 0;
+
   return (
     <div className="space-y-6">
-      {/* Architectural Command Header */}
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Architectural Cockpit Command Header */}
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="space-y-1">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Supervision Temps Réel
+          </div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-white">
             Pilotage Opérationnel & Présences
           </h1>
@@ -238,14 +247,14 @@ export function DashboardPage() {
           <InstallScanAppButton variant="secondary" label="Télécharger App Scan" />
           <Link
             to="/scan"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-zinc-700 bg-zinc-900 hover:border-orange-500 text-zinc-100 text-xs font-semibold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-zinc-700 bg-[#070B12] hover:border-orange-500 text-zinc-100 text-xs font-semibold transition-colors whitespace-nowrap"
           >
             <ScanBarcode className="w-3.5 h-3.5 text-orange-400" />
             <span>Poste Scan</span>
           </Link>
           <Link
             to="/app/attendances"
-            className="px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+            className="px-4 py-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold transition-colors whitespace-nowrap"
           >
             Saisir le pointage du jour
           </Link>
@@ -421,74 +430,108 @@ export function DashboardPage() {
         </section>
       )}
 
-      {/* Unified Architectural KPI Ledger Strip (non-standard precision grid) */}
-      <div className="bg-white dark:bg-[#111824] rounded-lg border border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 dark:divide-zinc-800">
-        <div className="p-5 flex flex-col justify-between gap-3">
+      {/* Cockpit KPI Widgets Grid */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 rounded-lg p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
             <span>Effectif suivi</span>
-            <Users className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+            <Users className="w-4 h-4 text-sky-500 dark:text-sky-400" />
           </div>
           <div>
             <div className="font-display text-3xl font-bold tabular-nums text-zinc-950 dark:text-white">
               {kpis.totalEmployees}
             </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums">
+            <div className="mt-2 h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-sky-500 transition-all duration-500"
+                style={{ width: `${missionRatio}%` }}
+              />
+            </div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 font-mono tabular-nums">
               {kpis.onMissionCount} en mission · {isHR ? `${kpis.availableCount} dispo` : 'Actifs'}
             </div>
           </div>
         </div>
 
-        <div className="p-5 flex flex-col justify-between gap-3">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 rounded-lg p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
             <span>Présence du jour</span>
-            <UserCheck className="w-4 h-4 text-emerald-600" />
+            <UserCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
           </div>
           <div>
             <div className="font-display text-3xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {kpis.attendanceRate}%
             </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums">
+            <div className="mt-2 h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                style={{ width: `${Math.min(100, kpis.attendanceRate)}%` }}
+              />
+            </div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 font-mono tabular-nums">
               {kpis.absentToday} absence(s) signalée(s)
             </div>
           </div>
         </div>
 
-        <div className="p-5 flex flex-col justify-between gap-3">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 rounded-lg p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
             <span>Postes non pourvus</span>
-            <AlertCircle className="w-4 h-4 text-amber-600" />
+            <AlertCircle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
           </div>
           <div>
             <div className="font-display text-3xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
               {kpis.unfilledPositions}
             </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+            <div className="mt-2 h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                style={{ width: `${kpis.unfilledPositions > 0 ? Math.min(100, kpis.unfilledPositions * 12) : 6}%` }}
+              />
+            </div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5">
               Écart vs quotas équipes
             </div>
           </div>
         </div>
 
-        <div className="p-5 flex flex-col justify-between gap-3">
+        <div className="ab-cockpit-panel bg-white dark:bg-[#0F1722] border border-zinc-200 dark:border-zinc-800/90 rounded-lg p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs font-medium text-zinc-500 dark:text-zinc-400">
             <span>{isHR ? 'Alertes RH & Docs' : 'Demandes en cours'}</span>
-            <FileWarning className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+            <FileWarning className="w-4 h-4 text-orange-500 dark:text-orange-400" />
           </div>
           <div>
             <div className="font-display text-3xl font-bold text-zinc-950 dark:text-white tabular-nums">
               {isHR ? kpis.expiringDocsCount + kpis.pendingApplications : kpis.pendingLeaves}
             </div>
-            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums">
+            <div className="mt-2 h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-orange-500 transition-all duration-500"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.max(10, (isHR ? kpis.expiringDocsCount + kpis.pendingApplications : kpis.pendingLeaves) * 14),
+                  )}%`,
+                }}
+              />
+            </div>
+            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 font-mono tabular-nums">
               {isHR
                 ? `${kpis.pendingApplications} candidatures · ${kpis.expiringDocsCount} docs < 30j`
                 : 'Congés en attente'}
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col gap-4">
+        <div className="lg:col-span-8 ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 flex flex-col gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display font-bold text-base text-zinc-950 dark:text-white">
@@ -599,17 +642,17 @@ export function DashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               {chartMode === 'line' ? (
                 <LineChart data={slicedSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.25} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[70, 100]} unit="%" tick={{ fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" opacity={0.18} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
+                  <YAxis domain={[70, 100]} unit="%" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
                   <Tooltip content={<FactoryAttendanceTooltip factories={factoryList} />} />
-                  <ReferenceLine y={90} stroke="#16A34A" strokeDasharray="4 4" strokeOpacity={0.5} />
+                  <ReferenceLine y={90} stroke="#22C55E" strokeDasharray="4 4" strokeOpacity={0.55} />
                   {showGlobalAvg && (
                     <Line
                       type="monotone"
                       dataKey="overall"
                       name="Moyenne globale"
-                      stroke="#71717a"
+                      stroke="#94a3b8"
                       strokeWidth={1.75}
                       strokeDasharray="5 4"
                       dot={false}
@@ -636,9 +679,9 @@ export function DashboardPage() {
                 </LineChart>
               ) : (
                 <BarChart data={slicedSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.25} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[60, 100]} unit="%" tick={{ fontSize: 11 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#64748b" opacity={0.18} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
+                  <YAxis domain={[60, 100]} unit="%" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
                   <Tooltip content={<FactoryAttendanceTooltip factories={factoryList} />} />
                   {visibleFactories.map((fac) => {
                     const colorIdx = factoryList.findIndex((f) => f.id === fac.id);
@@ -659,7 +702,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col">
+        <div className="lg:col-span-4 ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 flex flex-col">
           <h2 className="font-display font-bold text-base mb-4">Répartition Métiers</h2>
           <div className="h-52 flex-1">
             <ResponsiveContainer width="100%" height="100%">
@@ -676,7 +719,15 @@ export function DashboardPage() {
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0B111A',
+                    borderColor: '#27272A',
+                    borderRadius: '6px',
+                    color: '#F4F4F5',
+                    fontSize: '12px',
+                  }}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -699,23 +750,31 @@ export function DashboardPage() {
 
       {/* Factory Headcount Bar Chart + Action Links */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <div className="lg:col-span-7 ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90">
           <h2 className="font-display font-bold text-base mb-4">Effectif affecté vs Quota par usine</h2>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.headcountByFactory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b8" opacity={0.25} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" stroke="#64748b" opacity={0.18} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#334155' }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#0B111A',
+                    borderColor: '#27272A',
+                    borderRadius: '6px',
+                    color: '#F4F4F5',
+                    fontSize: '12px',
+                  }}
+                />
                 <Bar dataKey="assigned" name="Affectés" fill="#EA580C" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="quota" name="Quota requis" fill="#64748b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="quota" name="Quota requis" fill="#38BDF8" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 space-y-4">
+        <div className="lg:col-span-5 ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 space-y-4">
           <h2 className="font-display font-bold text-base">Actions prioritaires</h2>
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800 text-sm">
             {isHR && (

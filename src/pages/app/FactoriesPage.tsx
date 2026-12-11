@@ -100,9 +100,12 @@ export function FactoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#0B111A] text-white rounded-lg border border-zinc-800 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-[#0B111A] ab-grid-subtle text-white rounded-lg border border-zinc-800/90 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-white">Usines clientes</h1>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-orange-400">
+            Réseau Sites Partenaires
+          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white mt-0.5">Usines clientes</h1>
           <p className="text-xs text-zinc-400 font-mono mt-1">
             Contrats cadres, lignes de production, tarifs horaires et quotas par équipe.
           </p>
@@ -139,10 +142,11 @@ export function FactoriesPage() {
               if (shiftId === 'shift-nuit') return s + l.quotaNight;
               return s + l.quotaMorning + l.quotaAfternoon + l.quotaNight;
             }, 0);
+            const ratio = totalQuota > 0 ? Math.min(100, Math.round((fac.activeHeadcount / totalQuota) * 100)) : 0;
             return (
               <div
                 key={fac.id}
-                className="bg-white dark:bg-[#111824] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between gap-4"
+                className="ab-cockpit-panel bg-white dark:bg-[#0F1722] p-6 rounded-lg border border-zinc-200 dark:border-zinc-800/90 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -157,9 +161,16 @@ export function FactoriesPage() {
                     <StatusText status={fac.status} label="Actif" />
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-4">
+                  <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-3">
                     <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
                     <span>{fac.address}</span>
+                  </div>
+
+                  <div className="h-1 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden mb-4">
+                    <div
+                      className="h-full rounded-full bg-orange-500 transition-all duration-500"
+                      style={{ width: `${ratio}%` }}
+                    />
                   </div>
 
                   <div className="grid grid-cols-3 gap-3 pt-3 border-t border-zinc-200 dark:border-zinc-800 text-xs">
